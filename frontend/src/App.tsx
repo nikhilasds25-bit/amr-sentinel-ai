@@ -733,6 +733,7 @@ function EvidencePage({ models }: { models: RegistryModel[] }) {
   const cohorts = conformal?.cohorts || []
   const availableIntervals = cohorts.filter(item => item.status === 'available').length
   const calibrationRows = cohorts.reduce((total, item) => total + (Number(item.calibration_count) || 0), 0)
+  const rfCalibration = calibration?.models?.random_forest as { raw?: { ece?: number; brier_score?: number }; platt?: { ece?: number; brier_score?: number }; isotonic?: { ece?: number; brier_score?: number } } | undefined
 
   return (
     <div className="page-stack">
@@ -782,10 +783,23 @@ function EvidencePage({ models }: { models: RegistryModel[] }) {
         </div>
         <div className="card info-card">
           <p className="eyebrow">Calibration</p>
-          <h3>Ames validation-only calibration</h3>
-          <p className="muted">Platt and isotonic calibration are reported separately from the held-out test partition. Calibration data must not be mistaken for independent external validation.</p>
-          <StatusPill status={calibration?.status === 'available' ? 'good' : 'warning'}>{calibration?.status || 'Loading calibration report'}</StatusPill>
-          <p className="footnote">GNN atom/bond attribution and ChemBERTa inference are not enabled in this public free-tier build.</p>
+          <h3>Ames validation-partition calibration audit</h3>
+          {rfCalibration ? (
+            <>
+              <StatusPill status="good">Report loaded · test partition not used</StatusPill>
+              <p className="muted">Calibration partition: {calibration?.calibration_partition || 'validation'}. Compare the reported raw, Platt and isotonic diagnostics; calibration does not automatically improve every metric.</p>
+              <div className="metric-grid compact">
+                <Metric label="Raw ECE" value={typeof rfCalibration.raw?.ece === 'number' ? rfCalibration.raw.ece.toFixed(3) : '—'} />
+                <Metric label="Platt ECE" value={typeof rfCalibration.platt?.ece === 'number' ? rfCalibration.platt.ece.toFixed(3) : '—'} />
+                <Metric label="Isotonic ECE" value={typeof rfCalibration.isotonic?.ece === 'number' ? rfCalibration.isotonic.ece.toFixed(3) : '—'} />
+                <Metric label="Raw Brier" value={typeof rfCalibration.raw?.brier_score === 'number' ? rfCalibration.raw.brier_score.toFixed(3) : '—'} />
+                <Metric label="Platt Brier" value={typeof rfCalibration.platt?.brier_score === 'number' ? rfCalibration.platt.brier_score.toFixed(3) : '—'} />
+                <Metric label="Isotonic Brier" value={typeof rfCalibration.isotonic?.brier_score === 'number' ? rfCalibration.isotonic.brier_score.toFixed(3) : '—'} />
+              </div>
+              <p className="footnote">Held-out test observations were not used for fitting the calibration mapping. This report is not external validation.</p>
+            </>
+          ) : <p className="muted">The Ames calibration report is not available in this deployment.</p>}
+          <p className="footnote">GNN atom/bond attribution and ChemBERTa inference are not enabled in this public lightweight build.</p>
         </div>
       </section>
 
