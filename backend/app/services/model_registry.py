@@ -72,7 +72,10 @@ def public_registry() -> dict[str, Any]:
         if not _artifact_available(model):
             continue
         # Copy the row so public responses never mutate the source registry.
-        visible_models.append(dict(model))
+        public_model = dict(model)
+        public_model.pop("test_sample_ids", None)
+        public_model["artifact_available"] = True
+        visible_models.append(public_model)
     registry["models"] = visible_models
     registry["deployment_profile"] = deployment_profile()
     if is_lightweight_profile():
