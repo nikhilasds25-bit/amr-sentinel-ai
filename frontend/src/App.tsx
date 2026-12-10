@@ -150,6 +150,8 @@ type ConformalReport = {
 
 type CalibrationReport = {
   status?: string
+  calibration_partition?: string
+  test_used_for_calibration?: boolean
   models?: Record<string, unknown>
 }
 
