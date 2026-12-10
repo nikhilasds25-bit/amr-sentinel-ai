@@ -88,24 +88,6 @@ type TargetPrediction = {
   reason?: string
 }
 
-type SimilarityResult = {
-  status: string
-  dataset?: string
-  training_compounds_compared?: number
-  neighbors?: Array<{
-    sample_id: string
-    canonical_smiles: string
-    similarity: number
-    label?: string
-    target_name?: string
-    target_id?: string
-    assay_id?: string
-    value?: number | null
-    unit?: string
-  }>
-  reason?: string
-}
-
 type DomainResult = {
   status: string
   nearest_training_similarity?: number
@@ -444,12 +426,23 @@ function AmesScreening({ model }: { model?: RegistryModel }) {
       api<SensitivityResult>('/phase5/ames-atom-sensitivity', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION' })),
     ])
 
-    if (requests[0].status === 'fulfilled') setPrediction(requests[0].value)
-    else setError(requests[0].reason instanceof Error ? requests[0].reason.message : 'Ames prediction failed.')
-    if (requests[1].status === 'fulfilled') setDomain(requests[1].value)
-    else setAnalysisErrors(items => items.concat('Applicability-domain check: ' + String(requests[1].reason)))
-    if (requests[2].status === 'fulfilled') setSensitivity(requests[2].value)
-    else setAnalysisErrors(items => items.concat('Atom sensitivity: ' + String(requests[2].reason)))
+    if (requests[0].status === 'fulfilled') {
+      setPrediction(requests[0].value)
+    } else {
+      setError(requests[0].reason instanceof Error ? requests[0].reason.message : 'Ames prediction failed.')
+    }
+    const diagnosticMessages: string[] = []
+    if (requests[1].status === 'fulfilled') {
+      setDomain(requests[1].value)
+    } else {
+      diagnosticMessages.push('Applicability-domain check: ' + String(requests[1].reason))
+    }
+    if (requests[2].status === 'fulfilled') {
+      setSensitivity(requests[2].value)
+    } else {
+      diagnosticMessages.push('Atom sensitivity: ' + String(requests[2].reason))
+    }
+    setAnalysisErrors(diagnosticMessages)
     setLoading(false)
   }
 
