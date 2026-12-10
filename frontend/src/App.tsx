@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as $3Dmol from '3dmol'
 import './App.css'
 
@@ -202,7 +202,7 @@ function Viewer3D({ sdf }: { sdf: string | null }) {
   return <div ref={host} className="viewer-3d" aria-label="Generated three-dimensional molecular conformer" />
 }
 
-function StatusPill({ status, children }: { status: 'good' | 'warning' | 'muted'; children: React.ReactNode }) {
+function StatusPill({ status, children }: { status: 'good' | 'warning' | 'muted'; children: ReactNode }) {
   return <span className={'status-pill ' + status}><i />{children}</span>
 }
 
