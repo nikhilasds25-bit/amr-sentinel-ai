@@ -88,6 +88,24 @@ type TargetPrediction = {
   reason?: string
 }
 
+type SimilarityResult = {
+  status: string
+  dataset?: string
+  training_compounds_compared?: number
+  neighbors?: Array<{
+    sample_id: string
+    canonical_smiles: string
+    similarity: number
+    label?: string
+    target_name?: string
+    target_id?: string
+    assay_id?: string
+    value?: number | null
+    unit?: string
+  }>
+  reason?: string
+}
+
 type DomainResult = {
   status: string
   nearest_training_similarity?: number
@@ -409,6 +427,7 @@ function AmesScreening({ model }: { model?: RegistryModel }) {
   const [prediction, setPrediction] = useState<PredictionResult | null>(null)
   const [domain, setDomain] = useState<DomainResult | null>(null)
   const [sensitivity, setSensitivity] = useState<SensitivityResult | null>(null)
+  const [neighbors, setNeighbors] = useState<SimilarityResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [analysisErrors, setAnalysisErrors] = useState<string[]>([])
@@ -420,10 +439,12 @@ function AmesScreening({ model }: { model?: RegistryModel }) {
     setPrediction(null)
     setDomain(null)
     setSensitivity(null)
+    setNeighbors(null)
     const requests = await Promise.allSettled([
       api<PredictionResult>('/predictions/ames-rf', postJson({ smiles: smiles.trim(), explain: false })),
       api<DomainResult>('/phase5/applicability-domain', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION' })),
       api<SensitivityResult>('/phase5/ames-atom-sensitivity', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION' })),
+      api<SimilarityResult>('/phase5/similarity', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION', limit: 5 })),
     ])
 
     if (requests[0].status === 'fulfilled') {
@@ -441,6 +462,11 @@ function AmesScreening({ model }: { model?: RegistryModel }) {
       setSensitivity(requests[2].value)
     } else {
       diagnosticMessages.push('Atom sensitivity: ' + String(requests[2].reason))
+    }
+    if (requests[3].status === 'fulfilled') {
+      setNeighbors(requests[3].value)
+    } else {
+      diagnosticMessages.push('Nearest-neighbour search: ' + String(requests[3].reason))
     }
     setAnalysisErrors(diagnosticMessages)
     setLoading(false)
@@ -499,6 +525,24 @@ function AmesScreening({ model }: { model?: RegistryModel }) {
       </section>
 
       <section className="two-column">
+        <div className="card info-card">
+          <p className="eyebrow">Nearest training compounds</p>
+          <h3>Closest Ames benchmark neighbours</h3>
+          {neighbors?.status === 'ok' && (neighbors.neighbors || []).length ? (
+            <>
+              <p className="footnote">{neighbors.training_compounds_compared || 0} training structures searched · {neighbors.dataset}</p>
+              <div className="neighbor-list">
+                {(neighbors.neighbors || []).map(item => (
+                  <div className="neighbor-row" key={item.sample_id}>
+                    <div><strong>{item.sample_id}</strong><small>{item.label || 'Training example'}</small><code>{item.canonical_smiles}</code></div>
+                    <span>{item.similarity.toFixed(3)}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : <p className="muted">{neighbors?.reason || 'Run a screening to retrieve the nearest training compounds.'}</p>}
+        </div>
+
         <div className="card info-card">
           <p className="eyebrow">Local model sensitivity</p>
           <h3>Atom-environment perturbation</h3>
