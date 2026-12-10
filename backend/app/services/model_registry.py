@@ -9,10 +9,10 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[3]
 REGISTRY_PATH = ROOT / "models" / "model_registry.json"
 
-# The public free-tier demo deliberately exposes only compact, CPU-friendly models.
-# The complete model collection remains available for local/research deployments.
+# The public free-tier app exposes only the compact Phase 4 Ames RF artifact.
+# The older Phase 2 registry entry points to a file that is not shipped in Git.
 LIGHTWEIGHT_MODEL_IDS = {
-    "ames-random_forest-scaffold-v1",
+    "ames-phase4-random-forest",
 }
 
 
@@ -53,28 +53,43 @@ def model_enabled(model: dict[str, Any]) -> bool:
     return model.get("model_id") in LIGHTWEIGHT_MODEL_IDS
 
 
+def _artifact_available(model: dict[str, Any]) -> bool:
+    raw_path = model.get("artifact_path")
+    if not raw_path:
+        return False
+    try:
+        return resolve_artifact_path(raw_path).is_file()
+    except (OSError, ValueError):
+        return False
+
+
 def public_registry() -> dict[str, Any]:
     registry = load_registry()
+    visible_models = []
+    for model in registry.get("models", []):
+        if not model_enabled(model):
+            continue
+        if not _artifact_available(model):
+            continue
+        # Copy the row so public responses never mutate the source registry.
+        visible_models.append(dict(model))
+    registry["models"] = visible_models
+    registry["deployment_profile"] = deployment_profile()
     if is_lightweight_profile():
-        registry["models"] = [
-            model for model in registry.get("models", []) if model_enabled(model)
-        ]
-        registry["deployment_profile"] = "lightweight"
         registry["omitted_capabilities"] = [
             "XGBoost inference",
             "GCN/GAT inference",
             "ChemBERTa inference",
             "pooled heterogeneous protein-target IC50",
         ]
-    else:
-        registry["deployment_profile"] = deployment_profile()
     return registry
 
 
 def get_task(task_id: str) -> dict[str, Any] | None:
     for model in load_registry().get("models", []):
-        if model.get("task_id") == task_id:
-            if not model_enabled(model):
-                return None
-            return model
+        if model.get("task_id") != task_id:
+            continue
+        if not model_enabled(model) or not _artifact_available(model):
+            return None
+        return model
     return None
