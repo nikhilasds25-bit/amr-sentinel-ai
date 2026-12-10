@@ -1,0 +1,17 @@
+{
+  "method": "split_conformal_absolute_residual",
+  "split_source": "Exact saved Phase 6 target/organism/assay scaffold split; no new split generated.",
+  "finite_sample_order_statistic": "k = ceil((n_cal + 1) * nominal_coverage), 1-indexed; no interpolated quantiles.",
+  "minimum_calibration_observations": {
+    "90_percent": 9,
+    "95_percent": 19
+  },
+  "available_cohorts": 0,
+  "partial_cohorts": 0,
+  "insufficient_calibration_cohorts": 13,
+  "invalid_split_cohorts": 0,
+  "archived_invalidated_artifacts": [
+    "models/phase7/conformal/archive_invalid_small_calibration/CHEMBL372_CHEMBL764816_INVALIDATED_small_calibration.json"
+  ],
+  "interpretation": "Intervals are research estimates. Scaffold grouping and small cohorts can violate exchangeability; empirical test coverage is descriptive, not a clinical or distribution-shift guarantee."
+}

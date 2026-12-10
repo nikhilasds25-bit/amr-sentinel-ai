@@ -1,5 +1,5 @@
 {
-  "status": "acquired_independent_candidate",
+  "status": "blocked_no_independent_unseen_scaffold_data",
   "source": "ChEMBL REST independent later offset",
   "source_url": "https://www.ebi.ac.uk/chembl/api/data",
   "requested_offset": 5000,
@@ -13,5 +13,6 @@
   "previous_seen_scaffolds": 500,
   "novel_unseen_scaffold_records": 0,
   "external_metrics": {},
-  "limitation": "Independent status requires verification that this offset is a separate source snapshot and compatible target/assay populations. Canonical and scaffold overlap are recorded but no metrics are reported until target/assay filtering is complete."
+  "limitation": "All 500 later-offset candidate records overlap compounds and scaffolds already represented in the existing cohort. A later API offset is not by itself an independent dataset. No external metrics may be reported.",
+  "independent_validation_status": "not_validated"
 }

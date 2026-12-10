@@ -44,20 +44,34 @@ Contiguous NumPy mask conversion was tested, but the installed PyG explanation p
 with negative-stride arrays. Atom masks, bond masks and perturbation validation remain unavailable.
 """, encoding="utf-8")
 
+available = int(conformal["status"].eq("available").sum()) if "status" in conformal else 0
+partial = int(conformal["status"].eq("PARTIAL").sum()) if "status" in conformal else 0
+insufficient = int(conformal["status"].eq("INSUFFICIENT_CALIBRATION").sum()) if "status" in conformal else 0
 (out / "TARGET_CONFORMAL_REPORT.md").write_text(f"""# Phase 7 Target-Specific Conformal Report
+
+## Status
+
+- Fully available cohorts (90% and 95% finite intervals): {available}
+- Partial cohorts (90% only): {partial}
+- Insufficient calibration cohorts: {insufficient}
+
+## Finite-sample requirements
+
+For split conformal at nominal coverage `c`, use the order statistic `k = ceil((n_cal + 1) * c)` (1-indexed).
+A finite order statistic exists only when `k <= n_cal`.
+
+- 90% interval: at least **9** calibration observations.
+- 95% interval: at least **19** calibration observations.
+
+The implementation uses the exact sorted order statistic, not an interpolated empirical quantile.
+It reuses the exact Phase 6 scaffold split on which each target-specific RF model was trained (fit on train + validation; calibration and test remain held out).
+
+## Cohort report
 
 {conformal.to_markdown(index=False)}
 
-Only the target/assay cohort with at least five calibration observations receives conformal intervals.
-All other cohorts are marked INSUFFICIENT_CALIBRATION and do not receive unstable quantiles.
-
-One available cohort is CHEMBL372 / CHEMBL764816:
-- 90% empirical coverage: 1.000
-- 95% empirical coverage: 1.000
-- Mean/median 90% width: 3.772556 pIC50
-- Mean/median 95% width: 4.151519 pIC50
-
-These values are not guaranteed coverage under scaffold or assay distribution shift.
+No interval is published for a nominal level when its finite-sample calibration requirement is not met.
+Scaffold-based splits can induce distribution shift, so the classical exchangeability guarantee may not apply; test coverage is descriptive and small test cohorts make it unstable.
 """, encoding="utf-8")
 
 rf = calibration["models"]["random_forest"]
@@ -87,7 +101,7 @@ registered as separate, leakage-audited calibration inputs.
 ## Ready
 
 - Target-specific RF/XGBoost/GCN/GAT artifact registry
-- Pooled and one target-specific conformal interval implementation
+- Historical pooled heterogeneous conformal artifact is retained only for audit; its generic prediction endpoint is disabled
 - Validation-only Ames RF/XGBoost calibration
 - Applicability-domain, nearest-compound and target provenance endpoints
 - Honest external-validation and GNN-explanation unavailable states
@@ -98,7 +112,7 @@ registered as separate, leakage-audited calibration inputs.
 - Independent non-overlapping protein-target IC50 external validation
 - Validated GNN atom/bond explanation
 - GCN/GAT/ChemBERTa calibrated probabilities
-- Target-specific conformal intervals for small calibration cohorts
+- Target-specific conformal intervals for small calibration cohorts (finite-sample thresholds: 9 for 90%, 19 for 95%)
 
 All computational outputs remain predictions or validation statistics, not experimental measurements or clinical results.
 """, encoding="utf-8")
@@ -118,8 +132,11 @@ GNNExplainer remains unavailable. Exact NumPy/PyG negative-stride blocker is doc
 
 ## Target-specific conformal
 
-Available cohorts: {int((conformal.status == 'available').sum()) if 'status' in conformal else 1}
-Insufficient calibration cohorts: {int((conformal.status == 'INSUFFICIENT_CALIBRATION').sum()) if 'status' in conformal else 12}
+Fully available cohorts: {int((conformal.status == 'available').sum()) if 'status' in conformal else 0}
+Partial 90%-only cohorts: {int((conformal.status == 'PARTIAL').sum()) if 'status' in conformal else 0}
+Insufficient calibration cohorts: {int((conformal.status == 'INSUFFICIENT_CALIBRATION').sum()) if 'status' in conformal else 0}
+Finite-sample calibration minima: 9 observations for 90%, 19 observations for 95%.
+The exact Phase 6 scaffold split is reused; no replacement calibration split is generated.
 
 ## Ames calibration
 

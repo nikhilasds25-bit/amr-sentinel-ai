@@ -1,9 +1,11 @@
-fastapi
-uvicorn[standard]
-pydantic
-python-multipart
-requests
-pandas
-numpy
-rdkit
-joblib
+# Lightweight CPU inference runtime for the public Render demo.
+# Versions match the packaged model environment where applicable.
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+pydantic==2.13.5
+requests==2.34.2
+numpy==2.5.1
+pandas==3.0.5
+rdkit==2026.9.3
+joblib==1.5.3
+scikit-learn==1.9.0

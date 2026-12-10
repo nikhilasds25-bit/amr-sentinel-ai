@@ -13,8 +13,11 @@ GNNExplainer remains unavailable. Exact NumPy/PyG negative-stride blocker is doc
 
 ## Target-specific conformal
 
-Available cohorts: 1
-Insufficient calibration cohorts: 12
+Fully available cohorts: 0
+Partial 90%-only cohorts: 0
+Insufficient calibration cohorts: 13
+Finite-sample calibration minima: 9 observations for 90%, 19 observations for 95%.
+The exact Phase 6 scaffold split is reused; no replacement calibration split is generated.
 
 ## Ames calibration
 

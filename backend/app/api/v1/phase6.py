@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import joblib
@@ -25,6 +26,7 @@ class SmilesRequest(BaseModel):
 
 class TargetPredictionRequest(BaseModel):
     smiles: str = Field(min_length=1, max_length=4096)
+    assay_id: str | None = None
     model: str = "random_forest"
 
 
@@ -53,6 +55,20 @@ def targets():
                 cleaned[key] = bool(value)
             else:
                 cleaned[key] = None if value is None else str(value)
+        target_value = str(cleaned.get("target_id", ""))
+        assay_value = str(cleaned.get("assay_id", ""))
+        cleaned["cohort_id"] = f"{target_value}::{assay_value}"
+        try:
+            calibration_count = int(float(cleaned.get("calibration_count") or 0))
+            test_count = int(float(cleaned.get("test_count") or 0))
+            validation_count = int(float(cleaned.get("validation_count") or 0))
+        except (TypeError, ValueError):
+            calibration_count = test_count = validation_count = 0
+        cleaned["cohort_validation_status"] = (
+            "LIMITED_DATA_COHORT"
+            if calibration_count >= 5 and test_count >= 10 and validation_count >= 5
+            else "EXPLORATORY_LOW_SAMPLE"
+        )
         records.append(cleaned)
     return {"targets": records}
 
@@ -79,6 +95,17 @@ def target_ic50(target_id: str, payload: TargetPredictionRequest):
         raise HTTPException(status_code=422, detail={"code": "INVALID_SMILES", "message": "RDKit could not parse the supplied molecular input"})
     split = pd.read_csv(ROOT / "reports/phase6/IC50_TARGET_MODEL_REPORT.csv")
     rows = split.loc[split["target_id"].astype(str) == target_id]
+    if payload.assay_id:
+        rows = rows.loc[rows["assay_id"].astype(str) == payload.assay_id]
+    elif rows["assay_id"].astype(str).nunique() > 1:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "ASSAY_REQUIRED",
+                "message": "This target has multiple assay cohorts. Supply assay_id to select the exact target/assay cohort.",
+                "available_assay_ids": sorted(rows["assay_id"].astype(str).unique().tolist()),
+            },
+        )
     if rows.empty:
         return {
             "task_id": "PROTEIN_TARGET_IC50",
@@ -89,6 +116,16 @@ def target_ic50(target_id: str, payload: TargetPredictionRequest):
         }
     row = rows.iloc[0]
     assay_id = str(row["assay_id"])
+    lightweight = os.getenv("AMR_DEPLOYMENT_PROFILE", "full").strip().lower() in {"lightweight", "lite", "demo"}
+    if lightweight and payload.model != "random_forest":
+        return {
+            "task_id": "PROTEIN_TARGET_IC50",
+            "status": "MODEL_UNAVAILABLE",
+            "target_id": target_id,
+            "assay_id": assay_id,
+            "prediction": None,
+            "reason": "The lightweight public deployment exposes target-specific Random Forest inference only. XGBoost is available in the full local research profile.",
+        }
     model_name = "random_forest" if payload.model not in {"random_forest", "xgboost"} else payload.model
     artifact_name = f"{target_id}_{assay_id}_{model_name}.joblib"
     artifact = ROOT / "models/phase6/target_specific" / artifact_name
@@ -111,20 +148,36 @@ def target_ic50(target_id: str, payload: TargetPredictionRequest):
     ]
     model = joblib.load(artifact)
     value = float(model.predict([np.asarray(fp + desc, dtype=np.float64)])[0])
+    try:
+        metrics = json.loads(row.get(model_name) or "{}")
+    except (TypeError, json.JSONDecodeError):
+        metrics = {}
+    cohort_counts = {
+        "compounds": int(row.get("compounds") or 0),
+        "scaffolds": int(row.get("scaffolds") or 0),
+        "train": int(row.get("train_count") or 0),
+        "validation": int(row.get("validation_count") or 0),
+        "calibration": int(row.get("calibration_count") or 0),
+        "test": int(row.get("test_count") or 0),
+    }
     return {
         "task_id": "PROTEIN_TARGET_IC50",
         "model_id": f"{target_id}-{assay_id}-{model_name}",
         "status": "available",
+        "scientific_status": "EXPLORATORY_LOW_SAMPLE",
         "endpoint": "PROTEIN_TARGET_IC50",
         "target_id": target_id,
         "target_name": row["target_name"],
         "assay_id": assay_id,
         "assay_type": row["assay_type"],
         "prediction": {"value": value, "unit": "pIC50"},
+        "cohort_counts": cohort_counts,
+        "reported_test_metrics": metrics,
         "uncertainty": {"method": "conformal_not_target_specific", "status": "unavailable"},
         "applicability_domain": {"status": "not_evaluated"},
         "explanation": {"status": "unavailable", "reason": "Target-specific GNN attribution not validated."},
         "provenance": "predicted",
+        "disclaimer": "Exploratory research prediction from a small target/assay cohort. Independent external validation and target-specific uncertainty intervals are unavailable. Not for clinical, prescribing or experimental go/no-go decisions.",
     }
 
 
@@ -171,38 +224,20 @@ def calibration_ames(payload: SmilesRequest):
 
 @router.post("/conformal/ic50")
 def conformal_ic50(payload: SmilesRequest):
-    path = ROOT / "models/phase6/IC50_PHASE6_CONFORMAL.json"
-    if not path.exists():
-        raise HTTPException(status_code=503, detail={"code": "CONFORMAL_UNAVAILABLE", "message": "Conformal report is missing"})
-    report = json.loads(path.read_text(encoding="utf-8"))
-    mol = Chem.MolFromSmiles(payload.smiles)
-    if mol is None:
-        raise HTTPException(status_code=422, detail={"code": "INVALID_SMILES", "message": "RDKit could not parse the supplied molecular input"})
-    model = joblib.load(ROOT / "models/phase6/phase6_ic50_conformal_rf.joblib")
-    from rdkit.Chem import Descriptors, Lipinski, QED
-    fp = list(rdMolDescriptors.GetMorganFingerprintAsBitVect(mol, 2, nBits=2048))
-    desc = [
-        Descriptors.MolWt(mol), Descriptors.MolLogP(mol), rdMolDescriptors.CalcTPSA(mol),
-        Lipinski.NumHDonors(mol), Lipinski.NumHAcceptors(mol), Lipinski.NumRotatableBonds(mol),
-        mol.GetRingInfo().NumRings(), rdMolDescriptors.CalcNumAromaticRings(mol),
-        Chem.GetFormalCharge(mol), float(QED.qed(mol)),
-    ]
-    prediction = float(model.predict([np.asarray(fp + desc, dtype=np.float64)])[0])
-    result = {}
-    for level in ("0.9", "0.95"):
-        quantile = report["coverage"][level]["conformity_quantile"]
-        result[level] = {"lower": prediction - quantile, "upper": prediction + quantile}
+    # The historical pooled model mixes distinct protein targets and assay contexts.
+    # It is therefore not exposed as a compound-level or target-specific interval.
     return {
+        "status": "unavailable",
         "task_id": "PROTEIN_TARGET_IC50",
-        "status": "available",
-        "provenance": "predicted",
-        "prediction": {"value": prediction, "unit": "pIC50"},
-        "intervals": result,
         "endpoint": "POOLED_EXPLORATORY_PROTEIN_TARGET_IC50",
-        "disclaimer": "Not antibacterial IC50 or MIC.",
-        "method": report["method"],
-        "test_used_for_calibration": False,
-        "limitation": report["limitation"],
+        "reason": (
+            "The historical pooled conformal artifact combines heterogeneous protein targets and assay contexts, "
+            "so it is not suitable for target-specific inference. All currently evaluated target/assay cohorts "
+            "have fewer than 9 calibration observations; no finite 90% or 95% target-specific intervals are available."
+        ),
+        "finite_sample_requirements": {"90_percent_calibration_observations": 9, "95_percent_calibration_observations": 19},
+        "target_specific_intervals": "INSUFFICIENT_CALIBRATION",
+        "clinical_use": False,
     }
 
 

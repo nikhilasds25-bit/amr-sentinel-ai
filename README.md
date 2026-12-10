@@ -128,15 +128,24 @@ The IC50 pipeline is explicitly for protein-target IC50 records from ChEMBL. It 
 
 ## Phase 6 status
 
-Phase 6 added assay-compatible target-specific IC50 models for 13 cohorts, validation-only Ames calibration, pooled scaffold conformal intervals, and Phase 6 API/UI surfaces.
+Phase 6 added assay-compatible target-specific IC50 models for 13 cohorts, validation-only Ames calibration, and Phase 6 API/UI surfaces. The historical pooled conformal experiment reported 90% and 95% empirical test coverage of 0.932 and 0.954667, respectively, but it mixes heterogeneous targets/assays and is not exposed as a target-specific interval.
 
-- 23 backend tests pass.
-- Frontend production build passes.
 - 13 target/assay cohorts have registered RF/XGB/GCN/GAT artifacts.
-- 90% pooled conformal coverage: 0.932.
-- 95% pooled conformal coverage: 0.954667.
 - External validation remains blocked.
 - GNNExplainer perturbation validation remains unavailable due to installed runtime incompatibility.
+- All current target-specific cohorts have insufficient calibration observations for finite 90%/95% intervals.
 
 See reports/phase6/PHASE6_COMPLETION_REPORT.md.
 
+
+
+## Phase 7 scientific validation status (review correction)
+
+- The later-offset ChEMBL candidate page overlaps all 500 records with compounds/scaffolds already represented in the existing cohort; it is not independent external validation. External metrics remain unavailable.
+- Target-specific conformal calibration reuses the exact Phase 6 training split. Finite split-conformal order statistics require at least 9 calibration observations for a finite 90% interval and at least 19 for a finite 95% interval.
+- All 13 currently evaluated target/assay cohorts have fewer than 9 calibration observations; therefore no target-specific 90% or 95% intervals are published. The previously displayed five-observation interval was withdrawn and archived.
+- GNNExplainer remains unavailable because of the documented PyTorch Geometric/NumPy negative-stride incompatibility.
+- See `reports/phase7/TARGET_CONFORMAL_REPORT.md` and `DEPLOYMENT_AUDIT_REPORT.md`.
+
+
+The generic pooled IC50 conformal endpoint now returns unavailable because heterogeneous protein targets and assay contexts do not support a target-specific compound interval.

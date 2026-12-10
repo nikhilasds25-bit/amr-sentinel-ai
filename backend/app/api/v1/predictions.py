@@ -10,7 +10,7 @@ if str(ROOT / "ml") not in sys.path:
     sys.path.insert(0, str(ROOT / "ml"))
 from feature_pipeline import ic50_features, morgan_features
 
-from app.services.model_registry import get_task, load_registry
+from app.services.model_registry import get_task, public_registry, resolve_artifact_path
 
 
 router = APIRouter(prefix="/predictions", tags=["predictions"])
@@ -26,14 +26,14 @@ def morgan_vector(smiles: str):
 
 @router.get("/registry")
 def registry():
-    return load_registry()
+    return public_registry()
 
 
 def phase4_gnn(task_id: str, smiles: str, explain: bool):
     model = get_task(task_id)
     if model is None or model.get("status") != "available":
         raise unavailable(task_id, model)
-    artifact = ROOT / model["artifact_path"] if not Path(model["artifact_path"]).is_absolute() else Path(model["artifact_path"])
+    artifact = resolve_artifact_path(model["artifact_path"])
     if not artifact.exists():
         raise unavailable(task_id, model)
     try:
@@ -139,11 +139,7 @@ def predict(task_id: str, payload: PredictionRequest):
     model = get_task(task_id)
     if model is None or model.get("status") != "available":
         raise unavailable(task_id, model)
-
-    from pathlib import Path
-    artifact = Path(model["artifact_path"])
-    if not artifact.is_absolute():
-        artifact = ROOT / artifact
+    artifact = resolve_artifact_path(model["artifact_path"])
     if not artifact.exists():
         raise unavailable(task_id, model)
 
@@ -189,7 +185,11 @@ def predict(task_id: str, payload: PredictionRequest):
         "applicability_domain": "not_evaluated",
         "explanation": explanation_for(predictor, features, payload.explain),
         "model_card": model,
-        "disclaimer": "Research prediction only; not an experimental IC50 measurement.",
+        "disclaimer": (
+            "Pooled exploratory protein-target IC50; measurements span heterogeneous targets/assays and must not be interpreted as target-specific activity. Use the target/assay-specific Phase 6 endpoint. Not an experimental measurement."
+            if task_id == "PROTEIN_TARGET_IC50_REGRESSION"
+            else "Research prediction only; not an experimental IC50 measurement."
+        ),
     }
 
 

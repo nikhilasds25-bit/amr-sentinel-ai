@@ -1,0 +1,6 @@
+# Optional advanced inference dependencies.
+# Do not install these on the lightweight Render Free profile (512 MB RAM).
+xgboost==3.4.1
+torch==2.13.0
+torch-geometric==2.8.0.post1
+transformers==5.27.0

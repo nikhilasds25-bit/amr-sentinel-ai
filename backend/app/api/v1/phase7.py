@@ -45,7 +45,22 @@ def target_conformal():
             else:
                 cleaned[key] = None if value is None else str(value)
         records.append(cleaned)
-    return {"status": "available", "cohorts": records}
+    available = sum(record.get("status") == "available" for record in records)
+    partial = sum(record.get("status") == "PARTIAL" for record in records)
+    status = "available" if available else ("partial" if partial else "insufficient_calibration")
+    return {
+        "status": status,
+        "cohorts": records,
+        "finite_sample_requirements": {
+            "90_percent_minimum_calibration_observations": 9,
+            "95_percent_minimum_calibration_observations": 19,
+            "quantile_rule": "k = ceil((n_cal + 1) * nominal_coverage), using the k-th sorted calibration residual",
+        },
+        "interpretation": (
+            "Scaffold-based splits may violate exchangeability. Reported empirical coverage is descriptive, "
+            "not a guarantee under chemical-scaffold or assay distribution shift."
+        ),
+    }
 
 
 @router.get("/calibration")
@@ -71,5 +86,9 @@ def reliability(payload: Phase7Request):
         "target_specific_conformal": "/api/v1/phase7/target-conformal",
         "calibration": "/api/v1/phase7/calibration",
         "gnn_explanation": "/api/v1/phase7/gnn-explainer",
-        "warning": "Target-specific conformal intervals are unavailable for cohorts with fewer than five calibration observations.",
+        "warning": (
+            "Finite split-conformal intervals require at least 9 calibration observations for 90% coverage "
+            "and 19 for 95% coverage. No target cohort currently meets both thresholds."
+        ),
+        "finite_sample_requirements": {"90_percent": 9, "95_percent": 19},
     }

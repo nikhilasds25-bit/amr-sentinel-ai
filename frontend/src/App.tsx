@@ -42,7 +42,10 @@ type StructureResult = {
   isomeric_smiles: string
 }
 
-const API = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1`
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin)).replace(/\/+$/, '')
+const API = `${API_BASE}/api/v1`
+const API_CONFIGURED = Boolean(import.meta.env.VITE_API_BASE_URL) || import.meta.env.DEV
+const ADVANCED_MODELS_ENABLED = import.meta.env.VITE_AMR_PROFILE === 'full'
 
 function Viewer3D({ sdf, status }: { sdf: string | null; status: string }) {
   const host = useRef<HTMLDivElement>(null)
@@ -142,16 +145,15 @@ function PredictionLab() {
           <p className="eyebrow">Input</p><h2>Run registered prediction</h2>
           <label htmlFor="prediction-task">Endpoint</label>
           <select id="prediction-task" value={taskId} onChange={(event) => setTaskId(event.target.value)}>
-            <option value="AMES_MUTAGENICITY_CLASSIFICATION">Ames mutagenicity classification</option>
-            <option value="PROTEIN_TARGET_IC50_REGRESSION">Protein-target IC50 regression</option>
-            <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_RF">Ames — Phase 4 Random Forest</option>
-            <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_XGB">Ames — Phase 4 XGBoost</option>
-            <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_GCN">Ames — Phase 4 GCN</option>
-            <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_GAT">Ames — Phase 4 GAT</option>
-            <option value="PROTEIN_TARGET_IC50_PHASE4_RF">Protein-target IC50 — Random Forest</option>
-            <option value="PROTEIN_TARGET_IC50_PHASE4_XGB">Protein-target IC50 — XGBoost</option>
-            <option value="PROTEIN_TARGET_IC50_PHASE4_GCN">Protein-target IC50 — GCN</option>
-            <option value="PROTEIN_TARGET_IC50_PHASE4_GAT">Protein-target IC50 — GAT</option>
+            <option value="AMES_MUTAGENICITY_CLASSIFICATION">Ames mutagenicity — Random Forest</option>
+            {ADVANCED_MODELS_ENABLED && (
+              <>
+                <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_RF">Ames — Phase 4 Random Forest</option>
+                <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_XGB">Ames — Phase 4 XGBoost</option>
+                <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_GCN">Ames — Phase 4 GCN</option>
+                <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_GAT">Ames — Phase 4 GAT</option>
+              </>
+            )}
           </select>
           <label htmlFor="prediction-smiles">SMILES</label>
           <textarea id="prediction-smiles" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -343,7 +345,7 @@ function Phase6Lab() {
   useEffect(() => {
     fetch(`${API}/phase6/targets`).then(r => r.json()).then(d => {
       setTargets(d.targets || [])
-      if (d.targets?.length) setTargetId(d.targets[0].target_id)
+      if (d.targets?.length) setTargetId(d.targets[0].cohort_id || `${d.targets[0].target_id}::${d.targets[0].assay_id}`)
     }).catch(() => setTargets([]))
     fetch(`${API}/phase6/external-validation`).then(r => r.json()).then(setExternal).catch(() => setExternal(null))
   }, [])
@@ -359,7 +361,12 @@ function Phase6Lab() {
     setCalibration(cal)
     setGnn(g)
     if (targetId) {
-      fetch(`${API}/phase6/ic50/${targetId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ smiles, model: 'random_forest' }) }).then(r => r.json()).then(setTargetResult).catch(() => setTargetResult(null))
+      const [selectedTargetId, selectedAssayId] = targetId.split('::')
+      fetch(`${API}/phase6/ic50/${selectedTargetId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ smiles, assay_id: selectedAssayId, model: 'random_forest' }),
+      }).then(r => r.json()).then(setTargetResult).catch(() => setTargetResult(null))
     }
   }
 
@@ -373,7 +380,7 @@ function Phase6Lab() {
           <textarea id="phase6-smiles" value={smiles} onChange={e => setSmiles(e.target.value)} />
           <label htmlFor="phase6-target">Target/assay cohort</label>
           <select id="phase6-target" value={targetId} onChange={e => setTargetId(e.target.value)}>
-            {targets.map(target => <option key={`${target.target_id}-${target.assay_id}`} value={target.target_id}>{target.target_name} · {target.target_id}</option>)}
+            {targets.map(target => <option key={`${target.target_id}-${target.assay_id}`} value={target.cohort_id || `${target.target_id}::${target.assay_id}`}>{target.target_name} · {target.target_id} · {target.assay_id} · {target.cohort_validation_status || 'research cohort'}</option>)}
           </select>
           <button className="primary" onClick={run}>Run validation analysis</button>
         </div>
@@ -383,6 +390,8 @@ function Phase6Lab() {
             <>
               <div className="prediction-value">{targetResult.prediction.value.toFixed(3)} <small>{targetResult.prediction.unit}</small></div>
               <div className="model-meta"><span>{targetResult.target_name}</span><small>{targetResult.target_id} · {targetResult.assay_id}</small></div>
+              <p className="disclaimer">{targetResult.disclaimer || 'Exploratory research output; not an experimental measurement.'}</p>
+              {targetResult.cohort_counts && <p className="disclaimer">Cohort: {targetResult.cohort_counts.compounds} compounds, {targetResult.cohort_counts.scaffolds} scaffolds; test n={targetResult.cohort_counts.test}. Reported test R²: {targetResult.reported_test_metrics?.r2 ?? 'not reported'}.</p>}
             </>
           ) : <p className="no-validation">{targetResult?.reason || 'No target-specific prediction available.'}</p>}
         </div>
@@ -394,7 +403,7 @@ function Phase6Lab() {
               <div className="registry-row"><strong>90% interval</strong><small>{conformal.intervals['0.9'].lower.toFixed(3)} — {conformal.intervals['0.9'].upper.toFixed(3)}</small></div>
               <div className="registry-row"><strong>95% interval</strong><small>{conformal.intervals['0.95'].lower.toFixed(3)} — {conformal.intervals['0.95'].upper.toFixed(3)}</small></div>
             </>
-          ) : <p className="no-validation">Conformal result unavailable.</p>}
+          ) : <p className="no-validation">{conformal?.reason || 'Conformal result unavailable.'}</p>}
         </div>
       </section>
       <section className="validation-grid">
@@ -440,7 +449,7 @@ function Phase7Lab() {
           {external?.candidate_exact_records !== undefined && <div className="metric-grid"><div className="metric"><span>Candidate records</span><strong>{external.candidate_exact_records}</strong></div><div className="metric"><span>Previous seen compounds</span><strong>{external.previous_seen_compounds}</strong></div><div className="metric"><span>Novel unseen scaffolds</span><strong>{external.novel_unseen_scaffold_records}</strong></div></div>}
         </div>
         <div className="card validation-card">
-          <p className="eyebrow">Target-specific conformal</p><h3>{conformal?.cohorts?.filter((c: any) => c.status === 'available').length || 0} available cohorts</h3>
+          <p className="eyebrow">Target-specific conformal</p><h3>{conformal?.cohorts?.filter((c: any) => c.status === 'available').length || 0} fully available cohorts</h3><p className="no-validation">Finite split-conformal intervals require at least 9 calibration observations for 90% coverage and 19 for 95%. Scaffold/assay shift can weaken exchangeability assumptions.</p>
           {(conformal?.cohorts || []).slice(0, 8).map((cohort: any) => (
             <div className="registry-row" key={`${cohort.target_id}-${cohort.assay_id}`}>
               <div><strong>{cohort.target_id}</strong><small>{cohort.assay_id}</small></div>
@@ -543,6 +552,11 @@ function App() {
       </aside>
 
       <main>
+        {!API_CONFIGURED && (
+          <div className="error" role="alert">
+            Backend URL is not configured. Set VITE_API_BASE_URL in Vercel to your Render API URL, then redeploy.
+          </div>
+        )}
         {activePage === 'phase7' ? <Phase7Lab /> : activePage === 'phase6' ? <Phase6Lab /> : activePage === 'phase5' ? <Phase5Lab /> : activePage === 'predictions' ? <PredictionLab /> : (
         <>
         <header className="topbar">

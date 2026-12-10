@@ -7,7 +7,7 @@
       "status": "available",
       "endpoint": "regression",
       "target_unit": "pIC50",
-      "artifact_path": "models\\protein_target_ic50_random_forest_scaffold.joblib",
+      "artifact_path": "models/protein_target_ic50_random_forest_scaffold.joblib",
       "artifact_sha256": "6a42ea30ab6233d6672d1a5640a413773a2431755053297c0b85245401b7d1f7",
       "dataset": {
         "name": "Curated ChEMBL protein-target exact IC50",
@@ -57,7 +57,7 @@
       "positive_label": "mutagenicity predicted",
       "negative_label": "mutagenicity not predicted",
       "decision_threshold": 0.5,
-      "artifact_path": "models\\ames_random_forest_scaffold.joblib",
+      "artifact_path": "models/ames_random_forest_scaffold.joblib",
       "artifact_sha256": "aecece597d67cf772dab97dbf0de6f660b71e86816cf64ba558e8ec671488a3e",
       "dataset": {
         "name": "TDC Ames",
@@ -903,7 +903,7 @@
           "AMES:Drug 7602"
         ]
       },
-      "artifact_path": "models\\phase4\\phase4_ames_random_forest.joblib",
+      "artifact_path": "models/phase4/phase4_ames_random_forest.joblib",
       "artifact_sha256": "f0902a9ef2d936821a809ff1f5195b681272bb18f26326a8d2b1d220ab9783c6",
       "training_configuration": {
         "seed": 42,
@@ -2521,7 +2521,7 @@
           "AMES:Drug 7602"
         ]
       },
-      "artifact_path": "models\\phase4\\phase4_ames_xgboost.joblib",
+      "artifact_path": "models/phase4/phase4_ames_xgboost.joblib",
       "artifact_sha256": "1b5066cbc9f59e69064ed2af18696c7dc93b8e47abd15e6b4950b63537fe8aeb",
       "training_configuration": {
         "seed": 42,
@@ -3357,7 +3357,7 @@
           "tp": 333
         }
       },
-      "artifact_path": "models\\phase4\\phase4_ames_gcn.pt",
+      "artifact_path": "models/phase4/phase4_ames_gcn.pt",
       "artifact_sha256": "1cc01a4effbe49a4ceb52fcdb4e4df4ecc88953387bcf6aaa53992d2d6dc9308",
       "training_configuration": {
         "seed": 42,
@@ -3411,7 +3411,7 @@
           "tp": 349
         }
       },
-      "artifact_path": "models\\phase4\\phase4_ames_gat.pt",
+      "artifact_path": "models/phase4/phase4_ames_gat.pt",
       "artifact_sha256": "fb9c6b2082bf39b4a231782129256e5dc44cb8dc3ab90baf0152105309e538f0",
       "training_configuration": {
         "seed": 42,
@@ -4207,7 +4207,7 @@
           "IC50:58208"
         ]
       },
-      "artifact_path": "models\\phase4\\phase4_ic50_random_forest.joblib",
+      "artifact_path": "models/phase4/phase4_ic50_random_forest.joblib",
       "artifact_sha256": "798e7b0f75bfdbbc0a079cc71ed0b5540010fb3179d7c0319da17ebf54c72bef",
       "training_configuration": {
         "seed": 42,
@@ -5744,7 +5744,7 @@
           "IC50:58208"
         ]
       },
-      "artifact_path": "models\\phase4\\phase4_ic50_xgboost.joblib",
+      "artifact_path": "models/phase4/phase4_ic50_xgboost.joblib",
       "artifact_sha256": "22fd6529f2aae56a2ae8799739ccd3b98e6ec371be36ea9355f6003b2e49aee1",
       "training_configuration": {
         "seed": 42,
@@ -6530,7 +6530,7 @@
         "pearson": 0.5179527097319135,
         "spearman": 0.4948404277568256
       },
-      "artifact_path": "models\\phase4\\phase4_ic50_gcn.pt",
+      "artifact_path": "models/phase4/phase4_ic50_gcn.pt",
       "artifact_sha256": "9be5b59d9a6be1f635a40b23f51ef6425a1437fc819170d656cb15f9a31edb79",
       "training_configuration": {
         "seed": 42,
@@ -6565,7 +6565,7 @@
         "pearson": 0.5113773746527335,
         "spearman": 0.47791315448466837
       },
-      "artifact_path": "models\\phase4\\phase4_ic50_gat.pt",
+      "artifact_path": "models/phase4/phase4_ic50_gat.pt",
       "artifact_sha256": "1f6e1167c923e009edabbfb42d04b69299354c23f14e655a34a0c43288bb3d22",
       "training_configuration": {
         "seed": 42,
@@ -6677,7 +6677,7 @@
         "pearson": -0.33711063375500144,
         "spearman": -0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL1907607_CHEMBL650180_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL1907607_CHEMBL650180_random_forest.joblib",
       "artifact_sha256": "1292d3a4a13d138a02548fec774ebdddb533354d889ddd4bc1fa2d90f8a40a3a",
       "training_configuration": {
         "seed": 42,
@@ -6710,7 +6710,7 @@
         "pearson": -0.3911526253336702,
         "spearman": -0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL1907607_CHEMBL650180_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL1907607_CHEMBL650180_xgboost.joblib",
       "artifact_sha256": "dc16f09ca6863199d9a06e6e8fc0957ded5bd52f76d4e40a99868dce2be40af8",
       "training_configuration": {
         "seed": 42,
@@ -6743,7 +6743,7 @@
         "pearson": -0.1587075739919443,
         "spearman": 0.39999999999999997
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL1907607_CHEMBL650180_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL1907607_CHEMBL650180_gcn.pt",
       "artifact_sha256": "9eec18130a26613078e6480e65a9d469ca31910f75d51ba3c83d761ebd23a43f",
       "training_configuration": {
         "seed": 42,
@@ -6776,7 +6776,7 @@
         "pearson": -0.8185867938880391,
         "spearman": -0.49999999999999994
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL1907607_CHEMBL650180_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL1907607_CHEMBL650180_gat.pt",
       "artifact_sha256": "4113545d5adf5547fd870cff1cbdd8e8aceb661e3520f1e2ab07640bc0e33c9e",
       "training_configuration": {
         "seed": 42,
@@ -6809,7 +6809,7 @@
         "pearson": 0.9980996393102337,
         "spearman": 1.0
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL2383_CHEMBL666233_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL2383_CHEMBL666233_random_forest.joblib",
       "artifact_sha256": "d9e951279681bf9fd9e3c50dfc4c5cce0e698124dc971a3fc53627dcfa773f78",
       "training_configuration": {
         "seed": 42,
@@ -6842,7 +6842,7 @@
         "pearson": 0.871589739088307,
         "spearman": 0.5
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL2383_CHEMBL666233_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL2383_CHEMBL666233_xgboost.joblib",
       "artifact_sha256": "bbd8147f1142bba1ce021ef11d4935bae35abd913aabc24b9b4793c51371a6bb",
       "training_configuration": {
         "seed": 42,
@@ -6875,7 +6875,7 @@
         "pearson": 0.6506381998434041,
         "spearman": 0.5
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL2383_CHEMBL666233_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL2383_CHEMBL666233_gcn.pt",
       "artifact_sha256": "5379d5a48bae4ce40dd0e866e6f0b6b68a6241556fc7e0c9289ba8367fce677a",
       "training_configuration": {
         "seed": 42,
@@ -6908,7 +6908,7 @@
         "pearson": 0.3920466092680271,
         "spearman": 0.5
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL2383_CHEMBL666233_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL2383_CHEMBL666233_gat.pt",
       "artifact_sha256": "eca2fcfb8a27bcfd86168abeae336407266d2b3e34d5985512339a94b2f21f03",
       "training_configuration": {
         "seed": 42,
@@ -6941,7 +6941,7 @@
         "pearson": -0.09605904741227872,
         "spearman": -0.10053237215059528
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL280_CHEMBL717016_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL280_CHEMBL717016_random_forest.joblib",
       "artifact_sha256": "f053327d355c7dca46bcce60f7a4f644ff67d2d44a0db523dd6c62641bae3d4e",
       "training_configuration": {
         "seed": 42,
@@ -6974,7 +6974,7 @@
         "pearson": -0.12446931603548649,
         "spearman": -0.19421026438183178
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL280_CHEMBL717016_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL280_CHEMBL717016_xgboost.joblib",
       "artifact_sha256": "e831396ce6307cca29952bf7651f5f478a81b595fac68bfdaa2b27764f32d000",
       "training_configuration": {
         "seed": 42,
@@ -7007,7 +7007,7 @@
         "pearson": 0.5537770802570836,
         "spearman": 0.5049466873927626
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL280_CHEMBL717016_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL280_CHEMBL717016_gcn.pt",
       "artifact_sha256": "9115dbfdce8eb49eaed62f803541cb90e54c9ae31960423980a7595837dd89fc",
       "training_configuration": {
         "seed": 42,
@@ -7040,7 +7040,7 @@
         "pearson": 0.3060941629970614,
         "spearman": 0.3312998627690072
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL280_CHEMBL717016_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL280_CHEMBL717016_gat.pt",
       "artifact_sha256": "af85f6e3fa483e1fede04bc78ac615cd572378d430bf185fd57c7bc6f7b972a3",
       "training_configuration": {
         "seed": 42,
@@ -7073,7 +7073,7 @@
         "pearson": -0.14926594859480505,
         "spearman": -0.10259783520851543
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL283_CHEMBL709184_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL283_CHEMBL709184_random_forest.joblib",
       "artifact_sha256": "953bb8f7f42816f3508b64cf2326554f7a0efee99dbc2f9c9b3db10d76da36a2",
       "training_configuration": {
         "seed": 42,
@@ -7106,7 +7106,7 @@
         "pearson": -0.8813732648117157,
         "spearman": -0.8207826816681234
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL283_CHEMBL709184_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL283_CHEMBL709184_xgboost.joblib",
       "artifact_sha256": "563531b09bfaf3b80d1dbe91b0413337010291d5d5f91ccb24a5468918ad87d2",
       "training_configuration": {
         "seed": 42,
@@ -7139,7 +7139,7 @@
         "pearson": 0.4084729879112566,
         "spearman": 0.46169025843831935
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL283_CHEMBL709184_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL283_CHEMBL709184_gcn.pt",
       "artifact_sha256": "69c4ac981640f89e0b73135c93cd5f8d3aae1e35ecefcd24c1b00c10fd8f481f",
       "training_configuration": {
         "seed": 42,
@@ -7172,7 +7172,7 @@
         "pearson": -0.9242256406330758,
         "spearman": -0.9746794344808963
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL283_CHEMBL709184_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL283_CHEMBL709184_gat.pt",
       "artifact_sha256": "214d8aab4f5c0dee412fb60f979b909691d8aff96996a1603c8e4e913f8a4a97",
       "training_configuration": {
         "seed": 42,
@@ -7205,7 +7205,7 @@
         "pearson": 0.99871692864537,
         "spearman": 1.0
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL2991_CHEMBL666232_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL2991_CHEMBL666232_random_forest.joblib",
       "artifact_sha256": "7a5f500c8ad70868c824c70adb404b320a582f453cca79e31c15e177d51f41e6",
       "training_configuration": {
         "seed": 42,
@@ -7238,7 +7238,7 @@
         "pearson": 0.9817606633551949,
         "spearman": 1.0
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL2991_CHEMBL666232_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL2991_CHEMBL666232_xgboost.joblib",
       "artifact_sha256": "e77ac06f7a19bd5583d34255c9c4d162fe99eb5614c4955e7f96144ae9d31c46",
       "training_configuration": {
         "seed": 42,
@@ -7271,7 +7271,7 @@
         "pearson": 0.53028681660488,
         "spearman": 0.5
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL2991_CHEMBL666232_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL2991_CHEMBL666232_gcn.pt",
       "artifact_sha256": "c2e539f627e4015614cdd1431418795e67cc7755d1c61309222af96e730c1ec2",
       "training_configuration": {
         "seed": 42,
@@ -7304,7 +7304,7 @@
         "pearson": 0.48005170550596393,
         "spearman": 0.5
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL2991_CHEMBL666232_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL2991_CHEMBL666232_gat.pt",
       "artifact_sha256": "09c1acc6ede8ab13bd77cff69d1df8058321fec09a81e76bbb7730d682e17d8d",
       "training_configuration": {
         "seed": 42,
@@ -7337,7 +7337,7 @@
         "pearson": -0.3893520690292998,
         "spearman": -0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL3070_CHEMBL698938_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL3070_CHEMBL698938_random_forest.joblib",
       "artifact_sha256": "2de935ab47608379886583e6719f2c65c1ee46686785c5c95a290b3f57066816",
       "training_configuration": {
         "seed": 42,
@@ -7370,7 +7370,7 @@
         "pearson": -0.07655639540801576,
         "spearman": -0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL3070_CHEMBL698938_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL3070_CHEMBL698938_xgboost.joblib",
       "artifact_sha256": "e7c334d209d7d3a53c70d07e3652a9c09afbd355d8a9632edb7c60c447b96f56",
       "training_configuration": {
         "seed": 42,
@@ -7403,7 +7403,7 @@
         "pearson": 0.07278746108245426,
         "spearman": -0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL3070_CHEMBL698938_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL3070_CHEMBL698938_gcn.pt",
       "artifact_sha256": "a1eb6a022db31cb560f3a724c7d7b687c503694312ecdb73df116971e1bf3ee4",
       "training_configuration": {
         "seed": 42,
@@ -7436,7 +7436,7 @@
         "pearson": 0.6096025206029528,
         "spearman": 0.6
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL3070_CHEMBL698938_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL3070_CHEMBL698938_gat.pt",
       "artifact_sha256": "fe31eb4104721c59c3c375870a4b8f65f1e5245c72c22b411e9d6fc1ae04358f",
       "training_configuration": {
         "seed": 42,
@@ -7469,7 +7469,7 @@
         "pearson": -0.0005423070545814007,
         "spearman": -0.09281909617845141
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL321_CHEMBL715225_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL321_CHEMBL715225_random_forest.joblib",
       "artifact_sha256": "d53e797cbe78ea84c1fd78382c9a2e0ee4c4a0dce08f8485a8a7da8a08879f0c",
       "training_configuration": {
         "seed": 42,
@@ -7502,7 +7502,7 @@
         "pearson": -0.08782916597332777,
         "spearman": 0.04419956960878638
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL321_CHEMBL715225_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL321_CHEMBL715225_xgboost.joblib",
       "artifact_sha256": "80c33a1f85cab7695d538262cdb5455c1e1f436852a1b8e3c0a547518dcc83bf",
       "training_configuration": {
         "seed": 42,
@@ -7535,7 +7535,7 @@
         "pearson": 0.664415006542117,
         "spearman": 0.6629935441317958
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL321_CHEMBL715225_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL321_CHEMBL715225_gcn.pt",
       "artifact_sha256": "d17a64f56289cbc6bc0c89bd4b9f97a2aaf051ab56c83077dbf75ec4d45a8770",
       "training_configuration": {
         "seed": 42,
@@ -7568,7 +7568,7 @@
         "pearson": 0.4787287432132061,
         "spearman": 0.4596755239313784
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL321_CHEMBL715225_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL321_CHEMBL715225_gat.pt",
       "artifact_sha256": "4f22d8f7c824d24d7dbadec4bd6d6f6cce056f01bd227af73ea8fc5d8fa6b516",
       "training_configuration": {
         "seed": 42,
@@ -7601,7 +7601,7 @@
         "pearson": 0.45316685918885846,
         "spearman": 0.47252747252747257
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL332_CHEMBL714547_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL332_CHEMBL714547_random_forest.joblib",
       "artifact_sha256": "ee53da6c63db5c785cf4d69b7cbccb6f39b33d4a2f15a65d7559151ce21331df",
       "training_configuration": {
         "seed": 42,
@@ -7634,7 +7634,7 @@
         "pearson": 0.34932681471611515,
         "spearman": 0.3802197802197802
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL332_CHEMBL714547_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL332_CHEMBL714547_xgboost.joblib",
       "artifact_sha256": "dfc4eac4cd784db6fd1e48c815c47196cc2e33f018739290e1bb061e2767dbc1",
       "training_configuration": {
         "seed": 42,
@@ -7667,7 +7667,7 @@
         "pearson": 0.3510308692214351,
         "spearman": 0.432967032967033
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL332_CHEMBL714547_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL332_CHEMBL714547_gcn.pt",
       "artifact_sha256": "6b3f8751ac92676c538bb1afd9ef391e4235aea3728c37f8f316ffd5f4cccbb9",
       "training_configuration": {
         "seed": 42,
@@ -7700,7 +7700,7 @@
         "pearson": 0.11134420214371314,
         "spearman": 0.35824175824175825
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL332_CHEMBL714547_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL332_CHEMBL714547_gat.pt",
       "artifact_sha256": "372ebffc58977a398f0a5fd948a885e0e0d274eaccb08fa3cf3e0383b7c7bf02",
       "training_configuration": {
         "seed": 42,
@@ -7733,7 +7733,7 @@
         "pearson": 0.7911327325040779,
         "spearman": 0.39999999999999997
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL338_CHEMBL672120_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL338_CHEMBL672120_random_forest.joblib",
       "artifact_sha256": "d1f00041448778c5d94b8d498da89d04a536825aa0d56277ac3e5ecfb58b5c76",
       "training_configuration": {
         "seed": 42,
@@ -7766,7 +7766,7 @@
         "pearson": 0.8536173358219925,
         "spearman": 0.39999999999999997
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL338_CHEMBL672120_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL338_CHEMBL672120_xgboost.joblib",
       "artifact_sha256": "78b4fc54459ee85354b8d04e8b5fcdae0ffc488f5b49fd8013d74c0a0d36f477",
       "training_configuration": {
         "seed": 42,
@@ -7799,7 +7799,7 @@
         "pearson": 0.9146712103318073,
         "spearman": 1.0
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL338_CHEMBL672120_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL338_CHEMBL672120_gcn.pt",
       "artifact_sha256": "dad4093a59f34b43180560719e9c0246e0d7b9bf509acd083488d42527624782",
       "training_configuration": {
         "seed": 42,
@@ -7832,7 +7832,7 @@
         "pearson": -0.5065014619692266,
         "spearman": -0.19999999999999998
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL338_CHEMBL672120_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL338_CHEMBL672120_gat.pt",
       "artifact_sha256": "b8212cf48330500771ecfe288e1c02b19a4c67a223bc43d4583bcd2cac3b329c",
       "training_configuration": {
         "seed": 42,
@@ -7865,7 +7865,7 @@
         "pearson": 0.8180288415465594,
         "spearman": 0.8681318681318682
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL372_CHEMBL763979_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL372_CHEMBL763979_random_forest.joblib",
       "artifact_sha256": "bed642709594b5204d6c60204f4ea47d2798586a061803712c8e768c76aec9b9",
       "training_configuration": {
         "seed": 42,
@@ -7898,7 +7898,7 @@
         "pearson": 0.8289731849702244,
         "spearman": 0.8681318681318682
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL372_CHEMBL763979_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL372_CHEMBL763979_xgboost.joblib",
       "artifact_sha256": "00aebee55382ca63bd06941130dc37bcb545571fd437631f4b241b0e50e3ebdd",
       "training_configuration": {
         "seed": 42,
@@ -7931,7 +7931,7 @@
         "pearson": -0.5486291410232323,
         "spearman": -0.5274725274725275
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL372_CHEMBL763979_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL372_CHEMBL763979_gcn.pt",
       "artifact_sha256": "cc0c4c4dcc5ebf737b0e98883054dfb24d643e2f7e3f18ff73786790958d7b50",
       "training_configuration": {
         "seed": 42,
@@ -7964,7 +7964,7 @@
         "pearson": -0.4664620555115701,
         "spearman": -0.39560439560439564
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL372_CHEMBL763979_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL372_CHEMBL763979_gat.pt",
       "artifact_sha256": "7fd0d38b3af526bce6b42cc10b035831a9b5a33b37ec47e3a7e74b5b7884b089",
       "training_configuration": {
         "seed": 42,
@@ -7997,7 +7997,7 @@
         "pearson": 0.5510543369694811,
         "spearman": 0.6930123197952737
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL372_CHEMBL764816_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL372_CHEMBL764816_random_forest.joblib",
       "artifact_sha256": "824ecfecfa2c864130b10938fd7a709e54de5e59e5ae9e6042c4982a69bc84b5",
       "training_configuration": {
         "seed": 42,
@@ -8030,7 +8030,7 @@
         "pearson": 0.6146441136896913,
         "spearman": 0.6139845991168652
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL372_CHEMBL764816_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL372_CHEMBL764816_xgboost.joblib",
       "artifact_sha256": "32eeb4ce6640915cfef4ce82b22141282a5693ce9ee4bd736a589aeb888811a5",
       "training_configuration": {
         "seed": 42,
@@ -8063,7 +8063,7 @@
         "pearson": 0.6637910022304991,
         "spearman": 0.6626170426112704
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL372_CHEMBL764816_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL372_CHEMBL764816_gcn.pt",
       "artifact_sha256": "75a713380a974389365f43c8ca5154c41a9e2cd1060b3360197da9d7804eec96",
       "training_configuration": {
         "seed": 42,
@@ -8096,7 +8096,7 @@
         "pearson": 0.7882790190078056,
         "spearman": 0.8510677611520904
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL372_CHEMBL764816_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL372_CHEMBL764816_gat.pt",
       "artifact_sha256": "d1017e4bbf00a7bbfa531da009f5b726c0147dbe0072ebc3b03d7e0e62ef6b6b",
       "training_configuration": {
         "seed": 42,
@@ -8129,7 +8129,7 @@
         "pearson": -0.4953375945587126,
         "spearman": -0.49999999999999994
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL3890_CHEMBL802927_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL3890_CHEMBL802927_random_forest.joblib",
       "artifact_sha256": "8a7bdc2fdf19f985e8c7f4dcbdf46ffccd7816072cf9591f4cb74ba1bcc3961f",
       "training_configuration": {
         "seed": 42,
@@ -8162,7 +8162,7 @@
         "pearson": -0.5756989933126828,
         "spearman": -0.49999999999999994
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL3890_CHEMBL802927_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL3890_CHEMBL802927_xgboost.joblib",
       "artifact_sha256": "d3b88ca7bd450b671259435afaada706f01f7c69e754cd739a68ff51b78ff69e",
       "training_configuration": {
         "seed": 42,
@@ -8195,7 +8195,7 @@
         "pearson": 0.036627031168941726,
         "spearman": -0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL3890_CHEMBL802927_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL3890_CHEMBL802927_gcn.pt",
       "artifact_sha256": "0e624e1639a8875b836b697162ecd9baad21ee95e3ee51d6e21a22346af6a028",
       "training_configuration": {
         "seed": 42,
@@ -8228,7 +8228,7 @@
         "pearson": -0.12237301867800088,
         "spearman": -0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL3890_CHEMBL802927_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL3890_CHEMBL802927_gat.pt",
       "artifact_sha256": "06bda406c8ccf4528f10f2a4e35babaeff004e7ab620a343f07a24877cbe939f",
       "training_configuration": {
         "seed": 42,
@@ -8261,7 +8261,7 @@
         "pearson": 0.640549007017132,
         "spearman": 0.39999999999999997
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL4426_CHEMBL760952_random_forest.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL4426_CHEMBL760952_random_forest.joblib",
       "artifact_sha256": "2bb05969af9ea9dcda46cad0c40d3cbaab554da275f5ca879f5cdd620d56dd9a",
       "training_configuration": {
         "seed": 42,
@@ -8294,7 +8294,7 @@
         "pearson": 0.3757876633165532,
         "spearman": 0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL4426_CHEMBL760952_xgboost.joblib",
+      "artifact_path": "models/phase6/target_specific/CHEMBL4426_CHEMBL760952_xgboost.joblib",
       "artifact_sha256": "d2e968a61a2fc887876abccfffe1a163ecd29fa86028ad1d83b05eea41a05786",
       "training_configuration": {
         "seed": 42,
@@ -8327,7 +8327,7 @@
         "pearson": 0.3241013411643102,
         "spearman": 0.3
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL4426_CHEMBL760952_gcn.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL4426_CHEMBL760952_gcn.pt",
       "artifact_sha256": "24623fb82630ecafe59bf87048c80ac48cf3184f7bca5bb23bed28328b8082f2",
       "training_configuration": {
         "seed": 42,
@@ -8360,7 +8360,7 @@
         "pearson": -0.5951050828462101,
         "spearman": -0.49999999999999994
       },
-      "artifact_path": "models\\phase6\\target_specific\\CHEMBL4426_CHEMBL760952_gat.pt",
+      "artifact_path": "models/phase6/target_specific/CHEMBL4426_CHEMBL760952_gat.pt",
       "artifact_sha256": "eb1903ec1e9a3ad080d6a4f29eae99adb5e9bcea62b81352e64384425692ce1a",
       "training_configuration": {
         "seed": 42,

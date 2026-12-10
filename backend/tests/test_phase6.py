@@ -39,8 +39,11 @@ def test_phase6_conformal_calibration_and_reliability():
         json={"smiles": "CC(=O)OC1=CC=CC=C1C(=O)O"},
     )
     assert conformal.status_code == 200
-    assert conformal.json()["test_used_for_calibration"] is False
-    assert "0.9" in conformal.json()["intervals"]
+    assert conformal.json()["status"] == "unavailable"
+    assert "heterogeneous protein targets" in conformal.json()["reason"]
+    assert conformal.json()["finite_sample_requirements"]["90_percent_calibration_observations"] == 9
+    assert conformal.json()["finite_sample_requirements"]["95_percent_calibration_observations"] == 19
+    assert "intervals" not in conformal.json()
 
     calibration = client.post(
         "/api/v1/phase6/calibration/ames",

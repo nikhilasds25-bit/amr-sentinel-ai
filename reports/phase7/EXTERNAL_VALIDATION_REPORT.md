@@ -1,6 +1,6 @@
 # Phase 7 External Validation Report
 
-Status: acquired_independent_candidate
+Status: blocked_no_independent_unseen_scaffold_data
 
 - Candidate exact ChEMBL IC50 records: 500
 - Unique canonical SMILES: 307

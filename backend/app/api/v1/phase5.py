@@ -6,7 +6,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import joblib
-import shap
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from rdkit import Chem
@@ -37,6 +36,10 @@ class TargetRequest(BaseModel):
 
 @router.post("/shap/global")
 def shap_global(payload: SmilesRequest):
+    try:
+        import shap
+    except ImportError:
+        return shap_unavailable("Optional dependency 'shap' is not installed in this deployment.")
     task = payload.task
     model_suffix = "random_forest"
     if task.startswith("AMES"):
@@ -73,6 +76,10 @@ def shap_global(payload: SmilesRequest):
 
 @router.post("/shap/local")
 def shap_local(payload: SmilesRequest):
+    try:
+        import shap
+    except ImportError:
+        return shap_unavailable("Optional dependency 'shap' is not installed in this deployment.")
     mol = Chem.MolFromSmiles(payload.smiles)
     if mol is None:
         raise HTTPException(status_code=422, detail={"code": "INVALID_SMILES", "message": "RDKit could not parse the supplied molecular input"})
