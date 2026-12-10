@@ -1,0 +1,4 @@
+source,classification,status,canonical_overlap,scaffold_overlap,identifier_overlap,reason
+PubChem BioAssay Ames,not_acquired,blocked,unknown,unknown,unknown,Independent endpoint/method and terms were not verified in this run.
+Independent ChEMBL snapshot,not_acquired,blocked,unknown,unknown,unknown,No later or independent snapshot was acquired and deduplicated.
+BindingDB IC50,not_acquired,blocked,unknown,unknown,unknown,Protein-target source requires target/assay compatibility review and is not antibacterial IC50.

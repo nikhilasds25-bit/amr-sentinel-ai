@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "node_features": ["atomic_number", "degree", "formal_charge", "hybridization", "aromaticity", "total_hydrogens", "chirality", "ring_membership"],
+  "node_feature_dimension": 8,
+  "edge_features": ["bond_type", "bond_direction", "conjugation", "ring_membership", "bond_stereochemistry"],
+  "edge_feature_dimension": 5,
+  "framework": "PyTorch Geometric 2.8.0.post1",
+  "invalid_molecule_handling": "explicit none"
+}

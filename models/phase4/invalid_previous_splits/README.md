@@ -1,0 +1,1 @@
+# Archived invalid previous split`r`nThe previous Ames NPZ contains only train/test arrays and may not encode scaffold IDs or validation partition. The IC50 split file could not be independently verified and is excluded. It is retained for audit only and must not be used for Phase 4 comparisons.

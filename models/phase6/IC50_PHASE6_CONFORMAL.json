@@ -1,0 +1,33 @@
+{
+  "created_at_utc": "2026-12-10T05:57:37.193144+00:00",
+  "method": "Split conformal absolute calibration residuals",
+  "partitions": {
+    "train": 3296,
+    "test": 750,
+    "validation": 423,
+    "calibration": 392
+  },
+  "test_used_for_calibration": false,
+  "coverage": {
+    "0.9": {
+      "conformity_quantile": 2.257033893562707,
+      "coverage": 0.932,
+      "mean_interval_width": 4.514067787125414,
+      "median_interval_width": 4.514067787125413
+    },
+    "0.95": {
+      "conformity_quantile": 2.658129567739989,
+      "coverage": 0.9546666666666667,
+      "mean_interval_width": 5.316259135479978,
+      "median_interval_width": 5.316259135479978
+    }
+  },
+  "mae": 0.920805804515733,
+  "rmse": 1.255760076227553,
+  "r2": 0.4422303796969149,
+  "pearson": 0.6676099583990693,
+  "spearman": 0.6653494337872707,
+  "calibration_quantile_count": 392,
+  "test_count": 750,
+  "limitation": "Coverage assumes exchangeability and is not guaranteed across scaffold or assay distribution shift."
+}

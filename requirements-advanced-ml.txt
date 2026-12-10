@@ -1,0 +1,9 @@
+# Install PyTorch from the official selector for your OS / CUDA environment.
+# Then add the following only when the relevant phase begins:
+torch
+torch-geometric
+chemprop
+captum
+mlflow
+xgboost
+shap

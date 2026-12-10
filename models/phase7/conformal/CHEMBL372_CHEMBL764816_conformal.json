@@ -1,0 +1,16 @@
+{
+  "0.9": {
+    "quantile": 1.8862779952489133,
+    "empirical_coverage": 1.0,
+    "mean_width": 3.772555990497827,
+    "median_width": 3.772555990497827,
+    "test_count": 10
+  },
+  "0.95": {
+    "quantile": 2.07575956194827,
+    "empirical_coverage": 1.0,
+    "mean_width": 4.15151912389654,
+    "median_width": 4.15151912389654,
+    "test_count": 10
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "task_id": "AMES_MUTAGENICITY_CLASSIFICATION",
+  "feature_type": "MorganFingerprint",
+  "radius": 2,
+  "n_bits": 2048,
+  "dtype": "uint8",
+  "dimension": 2048,
+  "feature_names": "Morgan_bit_0 ... Morgan_bit_2047"
+}

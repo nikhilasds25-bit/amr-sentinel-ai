@@ -1,0 +1,36 @@
+{
+  "seed": 42,
+  "ames": {
+    "train_validation_scaffold_overlap": 0,
+    "train_test_scaffold_overlap": 0,
+    "validation_test_scaffold_overlap": 0,
+    "train_validation_compound_overlap": 0,
+    "train_test_compound_overlap": 0,
+    "validation_test_compound_overlap": 0,
+    "missing_sample_ids": 0,
+    "partition_counts": {
+      "train": 5110,
+      "validation": 839,
+      "test": 780
+    },
+    "passed": true
+  },
+  "ic50": {
+    "train_validation_scaffold_overlap": 0,
+    "train_test_scaffold_overlap": 0,
+    "validation_test_scaffold_overlap": 0,
+    "train_validation_compound_overlap": 0,
+    "train_test_compound_overlap": 0,
+    "validation_test_compound_overlap": 0,
+    "missing_sample_ids": 0,
+    "partition_counts": {
+      "train": 3497,
+      "test": 749,
+      "validation": 615
+    },
+    "passed": true
+  },
+  "ame_split_sha256": "36c2fb82802685cc73b481fed4f1211dcf4f1e27ed8f26f353604cd3e46ee2ac",
+  "ic50_split_sha256": "820998a087d8bbb0a9e3539eca0c39ddc46d2b1faaa1dd8d0d4948bf386529a4",
+  "created_at_utc": "2026-12-10T05:23:57.981872+00:00"
+}

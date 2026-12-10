@@ -1,0 +1,53 @@
+{
+  "task_id": "PROTEIN_TARGET_IC50_REGRESSION",
+  "dataset": {
+    "name": "Curated ChEMBL protein-target exact IC50",
+    "source": "ChEMBL",
+    "source_url": "https://www.ebi.ac.uk/chembl/",
+    "input_sha256": "9be1cc8846ed3e17433f2666caa710062d16ad715c3cf75647e04323b71c0295",
+    "rows": 4708
+  },
+  "preprocessing": {
+    "fingerprint": "Morgan",
+    "radius": 2,
+    "n_bits": 2048,
+    "descriptors": [
+      "MolWt",
+      "MolLogP",
+      "TPSA",
+      "HBD",
+      "HBA",
+      "RotatableBonds",
+      "RingCount",
+      "AromaticRingCount",
+      "FormalCharge",
+      "QED"
+    ],
+    "rdkit_version": "2026.09.3",
+    "target": "pIC50"
+  },
+  "split": {
+    "type": "Bemis-Murcko scaffold",
+    "seed": 42,
+    "test_size": 0.2,
+    "train_rows": 3612,
+    "test_rows": 1096
+  },
+  "software": {
+    "python": "3.13.7"
+  },
+  "models": {
+    "random_forest": {
+      "mae": 0.9639052622680749,
+      "rmse": 1.2112664681589675,
+      "r2": 0.5079166697995425
+    },
+    "xgboost": {
+      "mae": 0.9943060700869429,
+      "rmse": 1.2482519391758093,
+      "r2": 0.47740679012439047
+    }
+  },
+  "selected_model": "random_forest",
+  "created_at_utc": "2026-12-10T04:37:44.851870+00:00"
+}

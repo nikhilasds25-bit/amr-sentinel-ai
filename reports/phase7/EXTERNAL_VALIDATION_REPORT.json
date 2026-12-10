@@ -1,0 +1,17 @@
+{
+  "status": "acquired_independent_candidate",
+  "source": "ChEMBL REST independent later offset",
+  "source_url": "https://www.ebi.ac.uk/chembl/api/data",
+  "requested_offset": 5000,
+  "requested_limit": 500,
+  "retrieved_at_utc": "2026-12-10T06:25:34.172320+00:00",
+  "candidate_exact_records": 500,
+  "unique_canonical_smiles": 307,
+  "previous_seen_compounds": 500,
+  "previous_seen_inchikey": 500,
+  "previous_seen_compound_ids": 500,
+  "previous_seen_scaffolds": 500,
+  "novel_unseen_scaffold_records": 0,
+  "external_metrics": {},
+  "limitation": "Independent status requires verification that this offset is a separate source snapshot and compatible target/assay populations. Canonical and scaffold overlap are recorded but no metrics are reported until target/assay filtering is complete."
+}

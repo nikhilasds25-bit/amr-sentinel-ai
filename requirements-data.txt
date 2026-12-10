@@ -1,0 +1,10 @@
+pandas
+numpy
+requests
+PyTDC
+rdkit
+scikit-learn
+xgboost
+shap
+joblib
+tqdm

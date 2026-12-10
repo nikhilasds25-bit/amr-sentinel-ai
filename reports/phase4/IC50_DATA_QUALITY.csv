@@ -1,0 +1,11 @@
+check,count,status
+missing_smiles,0,review
+invalid_smiles,0,pass
+duplicate_compound_target_assay,48,review
+duplicate_measurement_rows,5,review
+conflicting_measurements,36,review
+censored_measurements,0,separate
+invalid_units,139,separate
+extreme_pIC50_outside_2_to_12,23,review
+target_count,319,review
+assay_count,707,review

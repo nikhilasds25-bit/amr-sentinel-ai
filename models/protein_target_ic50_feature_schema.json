@@ -1,0 +1,8 @@
+{
+  "task_id": "PROTEIN_TARGET_IC50_REGRESSION",
+  "feature_type": "MorganFingerprintAndDescriptors",
+  "fingerprint": {"radius": 2, "n_bits": 2048, "dtype": "uint8"},
+  "descriptors": ["MolWt", "MolLogP", "TPSA", "HBD", "HBA", "RotatableBonds", "RingCount", "AromaticRingCount", "FormalCharge", "QED"],
+  "dtype": "float64",
+  "dimension": 2058
+}

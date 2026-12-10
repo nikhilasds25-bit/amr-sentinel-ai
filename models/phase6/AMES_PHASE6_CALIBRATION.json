@@ -1,0 +1,470 @@
+{
+  "created_at_utc": "2026-12-10T05:56:55.232490+00:00",
+  "test_used_for_calibration": false,
+  "models": {
+    "random_forest": {
+      "raw": {
+        "brier_score": 0.1597484195156695,
+        "log_loss": 0.530145427393602,
+        "ece": 0.02975341880341879,
+        "roc_auc": 0.8451004461339459,
+        "pr_auc": 0.8541145850996035,
+        "reliability_curve": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.1,
+            "count": 50,
+            "observed_fraction": 0.12,
+            "mean_probability": 0.03933333333333334
+          },
+          {
+            "bin_low": 0.1,
+            "bin_high": 0.2,
+            "count": 69,
+            "observed_fraction": 0.11594202898550725,
+            "mean_probability": 0.13724637681159424
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.30000000000000004,
+            "count": 96,
+            "observed_fraction": 0.21875,
+            "mean_probability": 0.25451388888888893
+          },
+          {
+            "bin_low": 0.30000000000000004,
+            "bin_high": 0.4,
+            "count": 75,
+            "observed_fraction": 0.28,
+            "mean_probability": 0.3489777777777777
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.5,
+            "count": 84,
+            "observed_fraction": 0.44047619047619047,
+            "mean_probability": 0.43511111111111117
+          },
+          {
+            "bin_low": 0.5,
+            "bin_high": 0.6000000000000001,
+            "count": 66,
+            "observed_fraction": 0.5606060606060606,
+            "mean_probability": 0.5406060606060606
+          },
+          {
+            "bin_low": 0.6000000000000001,
+            "bin_high": 0.7000000000000001,
+            "count": 72,
+            "observed_fraction": 0.6944444444444444,
+            "mean_probability": 0.6602777777777777
+          },
+          {
+            "bin_low": 0.7000000000000001,
+            "bin_high": 0.8,
+            "count": 60,
+            "observed_fraction": 0.7666666666666667,
+            "mean_probability": 0.7437166666666666
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.9,
+            "count": 87,
+            "observed_fraction": 0.8620689655172413,
+            "mean_probability": 0.8398850574712646
+          },
+          {
+            "bin_low": 0.9,
+            "bin_high": 1.0,
+            "count": 121,
+            "observed_fraction": 0.9338842975206612,
+            "mean_probability": 0.9467768595041324
+          }
+        ]
+      },
+      "platt": {
+        "brier_score": 0.1596892390072083,
+        "log_loss": 0.4893234853543088,
+        "ece": 0.03155396736270138,
+        "roc_auc": 0.8451004461339459,
+        "pr_auc": 0.8541145850996035,
+        "reliability_curve": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.1,
+            "count": 21,
+            "observed_fraction": 0.0,
+            "mean_probability": 0.090821427399422
+          },
+          {
+            "bin_low": 0.1,
+            "bin_high": 0.2,
+            "count": 98,
+            "observed_fraction": 0.14285714285714285,
+            "mean_probability": 0.14663027249670718
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.30000000000000004,
+            "count": 96,
+            "observed_fraction": 0.21875,
+            "mean_probability": 0.2554767212132194
+          },
+          {
+            "bin_low": 0.30000000000000004,
+            "bin_high": 0.4,
+            "count": 75,
+            "observed_fraction": 0.28,
+            "mean_probability": 0.35432923714727094
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.5,
+            "count": 70,
+            "observed_fraction": 0.42857142857142855,
+            "mean_probability": 0.4466096366800331
+          },
+          {
+            "bin_low": 0.5,
+            "bin_high": 0.6000000000000001,
+            "count": 57,
+            "observed_fraction": 0.47368421052631576,
+            "mean_probability": 0.5534499677945918
+          },
+          {
+            "bin_low": 0.6000000000000001,
+            "bin_high": 0.7000000000000001,
+            "count": 36,
+            "observed_fraction": 0.6388888888888888,
+            "mean_probability": 0.6489116766993178
+          },
+          {
+            "bin_low": 0.7000000000000001,
+            "bin_high": 0.8,
+            "count": 97,
+            "observed_fraction": 0.7216494845360825,
+            "mean_probability": 0.7534998815657877
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.9,
+            "count": 133,
+            "observed_fraction": 0.8796992481203008,
+            "mean_probability": 0.8626743033060438
+          },
+          {
+            "bin_low": 0.9,
+            "bin_high": 1.0,
+            "count": 97,
+            "observed_fraction": 0.9381443298969072,
+            "mean_probability": 0.9205085507723666
+          }
+        ]
+      },
+      "isotonic": {
+        "brier_score": 0.16205820425881137,
+        "log_loss": 0.5768441327026925,
+        "ece": 0.04241900685862913,
+        "roc_auc": 0.8437112272643278,
+        "pr_auc": 0.8463853056024304,
+        "reliability_curve": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.1,
+            "count": 21,
+            "observed_fraction": 0.0,
+            "mean_probability": 0.0009337068160597564
+          },
+          {
+            "bin_low": 0.1,
+            "bin_high": 0.2,
+            "count": 121,
+            "observed_fraction": 0.15702479338842976,
+            "mean_probability": 0.15883678790825123
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.30000000000000004,
+            "count": 90,
+            "observed_fraction": 0.26666666666666666,
+            "mean_probability": 0.25021526418786694
+          },
+          {
+            "bin_low": 0.30000000000000004,
+            "bin_high": 0.4,
+            "count": 24,
+            "observed_fraction": 0.20833333333333334,
+            "mean_probability": 0.3371527777777778
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.5,
+            "count": 127,
+            "observed_fraction": 0.3858267716535433,
+            "mean_probability": 0.4546068336480564
+          },
+          {
+            "bin_low": 0.5,
+            "bin_high": 0.6000000000000001,
+            "count": 70,
+            "observed_fraction": 0.5571428571428572,
+            "mean_probability": 0.5066666666666668
+          },
+          {
+            "bin_low": 0.6000000000000001,
+            "bin_high": 0.7000000000000001,
+            "count": 14,
+            "observed_fraction": 0.7857142857142857,
+            "mean_probability": 0.6666666666666666
+          },
+          {
+            "bin_low": 0.7000000000000001,
+            "bin_high": 0.8,
+            "count": 63,
+            "observed_fraction": 0.7142857142857143,
+            "mean_probability": 0.7199999999999998
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.9,
+            "count": 42,
+            "observed_fraction": 0.8095238095238095,
+            "mean_probability": 0.8732394366197183
+          },
+          {
+            "bin_low": 0.9,
+            "bin_high": 1.0,
+            "count": 208,
+            "observed_fraction": 0.9038461538461539,
+            "mean_probability": 0.9581949474452169
+          }
+        ]
+      }
+    },
+    "xgboost": {
+      "raw": {
+        "brier_score": 0.1815694123506546,
+        "log_loss": 0.5448086261749268,
+        "ece": 0.062216428266121795,
+        "roc_auc": 0.8141251550909426,
+        "pr_auc": 0.8212807468104144,
+        "reliability_curve": [
+          {
+            "bin_low": 0.1,
+            "bin_high": 0.2,
+            "count": 10,
+            "observed_fraction": 0.1,
+            "mean_probability": 0.18488188087940216
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.30000000000000004,
+            "count": 61,
+            "observed_fraction": 0.08196721311475409,
+            "mean_probability": 0.2607080340385437
+          },
+          {
+            "bin_low": 0.30000000000000004,
+            "bin_high": 0.4,
+            "count": 211,
+            "observed_fraction": 0.2938388625592417,
+            "mean_probability": 0.35571232438087463
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.5,
+            "count": 109,
+            "observed_fraction": 0.42201834862385323,
+            "mean_probability": 0.443124920129776
+          },
+          {
+            "bin_low": 0.5,
+            "bin_high": 0.6000000000000001,
+            "count": 94,
+            "observed_fraction": 0.574468085106383,
+            "mean_probability": 0.5430445671081543
+          },
+          {
+            "bin_low": 0.6000000000000001,
+            "bin_high": 0.7000000000000001,
+            "count": 50,
+            "observed_fraction": 0.82,
+            "mean_probability": 0.6568576097488403
+          },
+          {
+            "bin_low": 0.7000000000000001,
+            "bin_high": 0.8,
+            "count": 140,
+            "observed_fraction": 0.7857142857142857,
+            "mean_probability": 0.7538931965827942
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.9,
+            "count": 98,
+            "observed_fraction": 0.8979591836734694,
+            "mean_probability": 0.8446430563926697
+          },
+          {
+            "bin_low": 0.9,
+            "bin_high": 1.0,
+            "count": 7,
+            "observed_fraction": 1.0,
+            "mean_probability": 0.9099963903427124
+          }
+        ]
+      },
+      "platt": {
+        "brier_score": 0.17820575833320618,
+        "log_loss": 0.5358186364173889,
+        "ece": 0.04815599291752546,
+        "roc_auc": 0.8141251550909426,
+        "pr_auc": 0.8212807468104144,
+        "reliability_curve": [
+          {
+            "bin_low": 0.1,
+            "bin_high": 0.2,
+            "count": 20,
+            "observed_fraction": 0.05,
+            "mean_probability": 0.17396043241024017
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.30000000000000004,
+            "count": 93,
+            "observed_fraction": 0.08602150537634409,
+            "mean_probability": 0.25725099444389343
+          },
+          {
+            "bin_low": 0.30000000000000004,
+            "bin_high": 0.4,
+            "count": 190,
+            "observed_fraction": 0.3631578947368421,
+            "mean_probability": 0.3455331027507782
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.5,
+            "count": 77,
+            "observed_fraction": 0.37662337662337664,
+            "mean_probability": 0.44570961594581604
+          },
+          {
+            "bin_low": 0.5,
+            "bin_high": 0.6000000000000001,
+            "count": 80,
+            "observed_fraction": 0.5875,
+            "mean_probability": 0.5510910153388977
+          },
+          {
+            "bin_low": 0.6000000000000001,
+            "bin_high": 0.7000000000000001,
+            "count": 41,
+            "observed_fraction": 0.5853658536585366,
+            "mean_probability": 0.6465701460838318
+          },
+          {
+            "bin_low": 0.7000000000000001,
+            "bin_high": 0.8,
+            "count": 79,
+            "observed_fraction": 0.7848101265822784,
+            "mean_probability": 0.7630197405815125
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.9,
+            "count": 190,
+            "observed_fraction": 0.8631578947368421,
+            "mean_probability": 0.8503841757774353
+          },
+          {
+            "bin_low": 0.9,
+            "bin_high": 1.0,
+            "count": 10,
+            "observed_fraction": 1.0,
+            "mean_probability": 0.9080769419670105
+          }
+        ]
+      },
+      "isotonic": {
+        "brier_score": 0.17821115255355835,
+        "log_loss": 0.6444147229194641,
+        "ece": 0.05205861364419642,
+        "roc_auc": 0.809026952825955,
+        "pr_auc": 0.8025619990055318,
+        "reliability_curve": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.1,
+            "count": 22,
+            "observed_fraction": 0.045454545454545456,
+            "mean_probability": 0.004106730222702026
+          },
+          {
+            "bin_low": 0.1,
+            "bin_high": 0.2,
+            "count": 92,
+            "observed_fraction": 0.08695652173913043,
+            "mean_probability": 0.17860810458660126
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.30000000000000004,
+            "count": 54,
+            "observed_fraction": 0.3333333333333333,
+            "mean_probability": 0.242039754986763
+          },
+          {
+            "bin_low": 0.30000000000000004,
+            "bin_high": 0.4,
+            "count": 97,
+            "observed_fraction": 0.3402061855670103,
+            "mean_probability": 0.35229939222335815
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.5,
+            "count": 29,
+            "observed_fraction": 0.4482758620689655,
+            "mean_probability": 0.4287073016166687
+          },
+          {
+            "bin_low": 0.5,
+            "bin_high": 0.6000000000000001,
+            "count": 185,
+            "observed_fraction": 0.4864864864864865,
+            "mean_probability": 0.5198662877082825
+          },
+          {
+            "bin_low": 0.6000000000000001,
+            "bin_high": 0.7000000000000001,
+            "count": 30,
+            "observed_fraction": 0.7333333333333333,
+            "mean_probability": 0.6763211488723755
+          },
+          {
+            "bin_low": 0.7000000000000001,
+            "bin_high": 0.8,
+            "count": 100,
+            "observed_fraction": 0.81,
+            "mean_probability": 0.7514970898628235
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.9,
+            "count": 75,
+            "observed_fraction": 0.8133333333333334,
+            "mean_probability": 0.8615384697914124
+          },
+          {
+            "bin_low": 0.9,
+            "bin_high": 1.0,
+            "count": 96,
+            "observed_fraction": 0.90625,
+            "mean_probability": 0.9816920161247253
+          }
+        ]
+      }
+    }
+  }
+}
