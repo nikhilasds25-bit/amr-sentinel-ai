@@ -1,110 +1,144 @@
 from __future__ import annotations
 
-import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from rdkit import Chem, DataStructs
-from rdkit.Chem import rdMolDescriptors
-from rdkit.Chem.Scaffolds import MurckoScaffold
+from rdkit.Chem import rdFingerprintGenerator
 
 
 ROOT = Path(__file__).resolve().parents[1]
+MORGAN_GENERATOR = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
 
 
 def morgan(smiles: str):
     mol = Chem.MolFromSmiles(str(smiles))
     if mol is None:
         return None
-    return rdMolDescriptors.GetMorganFingerprintAsBitVect(mol, 2, nBits=2048)
+    return MORGAN_GENERATOR.GetFingerprint(mol)
 
 
 def canonical(smiles: str):
     mol = Chem.MolFromSmiles(str(smiles))
     if mol is None:
         return None
-    return Chem.MolToSmiles(mol, canonical=True, isomericSmiles=False)
+    return Chem.MolToSmiles(mol, canonical=True, isomericSmiles=True)
 
 
-def nearest_neighbors(smiles: str, limit: int = 10):
-    query = morgan(smiles)
-    if query is None:
-        return {"status": "invalid", "neighbors": []}
-    frame = pd.read_csv(ROOT / "data/processed/chembl_ic50.csv")
-    frame = frame.drop_duplicates(subset=["compound_id", "smiles", "endpoint", "target_id", "assay_id"])
+@lru_cache(maxsize=2)
+def _training_data(task: str):
+    """Load committed scaffold-training rows; do not depend on ignored local CSVs."""
+    if str(task).upper().startswith("AMES"):
+        split_path = ROOT / "data" / "splits" / "phase4" / "AMES_SCAFFOLD_SPLIT_V2.csv"
+        dataset = "TDC Ames scaffold training partition"
+        frame = pd.read_csv(split_path)
+    else:
+        split_path = ROOT / "data" / "splits" / "phase4" / "IC50_SCAFFOLD_SPLIT_V2.csv"
+        dataset = "ChEMBL protein-target IC50 scaffold training partition"
+        frame = pd.read_csv(split_path)
+
+    frame = frame.loc[frame["partition"].astype(str).str.lower().eq("train")]
     rows = []
+    fingerprints = []
     seen = set()
-    query_canon = canonical(smiles)
-    for row in frame.itertuples(index=False):
-        canon = canonical(row.smiles)
-        if canon is None or canon == query_canon or canon in seen:
+    for record in frame.to_dict(orient="records"):
+        smiles = str(record.get("canonical_smiles") or "").strip()
+        canonical_smiles = canonical(smiles)
+        if not canonical_smiles or canonical_smiles in seen:
             continue
-        fingerprint = morgan(row.smiles)
+        fingerprint = morgan(canonical_smiles)
         if fingerprint is None:
             continue
-        seen.add(canon)
-        rows.append({
-            "compound_id": row.compound_id,
-            "canonical_smiles": canon,
-            "similarity": float(DataStructs.TanimotoSimilarity(query, fingerprint)),
-            "endpoint": row.endpoint,
-            "value": float(row.value),
-            "unit": row.unit,
-            "relation": row.relation,
-            "target_id": row.target_id,
-            "target_name": row.target_name,
-            "assay_id": row.assay_id,
-            "assay_type": row.assay_type,
-            "organism": row.organism,
-            "source": "ChEMBL",
-            "source_record_id": row.source_record_id,
-        })
-    rows.sort(key=lambda item: item["similarity"], reverse=True)
-    return {"status": "ok", "neighbors": rows[:limit]}
+        seen.add(canonical_smiles)
+        rows.append(record)
+        fingerprints.append(fingerprint)
+    return dataset, tuple(rows), tuple(fingerprints)
+
+
+def nearest_neighbors(smiles: str, limit: int = 10, task: str = "AMES_MUTAGENICITY_CLASSIFICATION"):
+    query_canonical = canonical(smiles)
+    query_fp = morgan(smiles)
+    if query_fp is None or query_canonical is None:
+        return {"status": "invalid", "neighbors": []}
+
+    dataset, rows, fingerprints = _training_data(task)
+    if not fingerprints:
+        return {"status": "unavailable", "neighbors": [], "reason": "No committed training fingerprints are available."}
+
+    scores = DataStructs.BulkTanimotoSimilarity(query_fp, list(fingerprints))
+    ranked = []
+    for row, score in zip(rows, scores):
+        row_smiles = canonical(str(row.get("canonical_smiles") or ""))
+        if not row_smiles or row_smiles == query_canonical:
+            continue
+        neighbor = {
+            "sample_id": str(row.get("sample_id") or ""),
+            "canonical_smiles": row_smiles,
+            "similarity": float(score),
+            "dataset": dataset,
+        }
+        if str(task).upper().startswith("AMES"):
+            label = row.get("label")
+            try:
+                neighbor["label"] = "mutagenic" if int(label) == 1 else "non-mutagenic"
+            except (TypeError, ValueError):
+                neighbor["label"] = "not_recorded"
+        else:
+            neighbor.update({
+                "endpoint": "protein-target IC50",
+                "target_id": str(row.get("target_id") or ""),
+                "target_name": str(row.get("target_name") or ""),
+                "assay_id": str(row.get("assay_id") or ""),
+                "assay_type": str(row.get("assay_type") or ""),
+                "organism": str(row.get("organism") or ""),
+                "value": float(row["target_value"]) if pd.notna(row.get("target_value")) else None,
+                "unit": "pIC50",
+            })
+        ranked.append(neighbor)
+
+    ranked.sort(key=lambda item: item["similarity"], reverse=True)
+    return {
+        "status": "ok",
+        "dataset": dataset,
+        "training_compounds_compared": len(fingerprints),
+        "neighbors": ranked[:limit],
+    }
 
 
 def applicability_domain(smiles: str, task: str = "AMES_MUTAGENICITY_CLASSIFICATION"):
     query = morgan(smiles)
     if query is None:
-        return {"status": "invalid", "reason": "Invalid SMILES"}
-    if task.startswith("AMES"):
-        split = pd.read_csv(ROOT / "data/splits/phase4/AMES_SCAFFOLD_SPLIT_V2.csv")
-        training = split.loc[split["partition"].eq("train"), "canonical_smiles"].tolist()
-    else:
-        split = pd.read_csv(ROOT / "data/splits/phase4/IC50_SCAFFOLD_SPLIT_V2.csv")
-        training = split.loc[split["partition"].eq("train"), "canonical_smiles"].tolist()
-    similarities = []
-    nearest = None
-    nearest_smiles = None
-    for training_smiles in training:
-        fp = morgan(training_smiles)
-        if fp is None:
-            continue
-        score = float(DataStructs.TanimotoSimilarity(query, fp))
-        similarities.append(score)
-        if nearest is None or score > nearest:
-            nearest = score
-            nearest_smiles = training_smiles
-    similarities = np.asarray(similarities)
-    if similarities.size == 0:
-        return {"status": "unavailable", "reason": "No valid training fingerprints"}
+        return {"status": "invalid", "reason": "RDKit could not parse the supplied SMILES."}
+
+    dataset, rows, fingerprints = _training_data(task)
+    if not fingerprints:
+        return {"status": "unavailable", "reason": "No valid training fingerprints are available."}
+
+    similarities = np.asarray(
+        DataStructs.BulkTanimotoSimilarity(query, list(fingerprints)),
+        dtype=float,
+    )
+    nearest_index = int(np.argmax(similarities))
+    nearest = float(similarities[nearest_index])
     percentile_5 = float(np.percentile(similarities, 5))
     percentile_25 = float(np.percentile(similarities, 25))
-    threshold = percentile_5
-    if nearest is None:
-        status = "out_of_domain"
-    elif nearest < threshold:
+    if nearest < percentile_5:
         status = "out_of_domain"
     elif nearest < percentile_25:
         status = "borderline"
     else:
         status = "in_domain"
+
     return {
         "status": status,
         "nearest_training_similarity": nearest,
-        "nearest_training_smiles": nearest_smiles,
-        "threshold_derived_from_training_p5": threshold,
+        "nearest_training_smiles": str(rows[nearest_index].get("canonical_smiles") or ""),
+        "threshold_5th_percentile": percentile_5,
+        "threshold_25th_percentile": percentile_25,
         "training_median_similarity": float(np.median(similarities)),
-        "threshold_basis": "5th percentile of nearest-training-compound Tanimoto distribution",
+        "training_compounds_compared": len(fingerprints),
+        "dataset": dataset,
+        "threshold_basis": "Query-to-training Morgan radius-2 Tanimoto distribution; descriptive applicability screen, not a calibrated prediction interval.",
     }
