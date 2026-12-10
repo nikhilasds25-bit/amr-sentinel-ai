@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import * as $3Dmol from '3dmol'
 import './App.css'
 
+type Page = 'overview' | 'chemical' | 'ames' | 'target' | 'evidence'
+type InputType = 'name' | 'smiles' | 'pubchem_cid' | 'inchi' | 'inchikey'
+
 type Properties = {
   molecular_formula: string
   molecular_weight: number
@@ -16,12 +19,11 @@ type Properties = {
   qed: number
 }
 
-type ResolveResult = {
+type CompoundResult = {
   compound_id: string
   source: string
   source_id: string
-  name: string
-  input_smiles: string
+  name: string | null
   canonical_smiles: string
   isomeric_smiles: string
   inchikey: string | null
@@ -34,44 +36,9 @@ type ResolveResult = {
 
 type StructureResult = {
   valid: boolean
-  image_svg: string
   conformer_status: 'generated' | 'failed' | 'not_requested'
   conformer_sdf: string | null
   warnings: string[]
-  canonical_smiles: string
-  isomeric_smiles: string
-}
-
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin)).replace(/\/+$/, '')
-const API = `${API_BASE}/api/v1`
-const API_CONFIGURED = Boolean(import.meta.env.VITE_API_BASE_URL) || import.meta.env.DEV
-const ADVANCED_MODELS_ENABLED = import.meta.env.VITE_AMR_PROFILE === 'full'
-
-function Viewer3D({ sdf, status }: { sdf: string | null; status: string }) {
-  const host = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!host.current || !sdf) return
-    host.current.innerHTML = ''
-    const viewer = $3Dmol.createViewer(host.current, { backgroundColor: 'white' })
-    viewer.addModel(sdf, 'sdf')
-    viewer.setStyle({}, { stick: { radius: 0.16 }, sphere: { scale: 0.24 } })
-    viewer.zoomTo()
-    viewer.render()
-  }, [sdf])
-
-  return (
-    <div className="viewer-wrap">
-      {status === 'generated' && sdf ? (
-        <div ref={host} className="viewer-3d" aria-label="Generated 3D molecular conformer" />
-      ) : (
-        <div className="viewer-empty">
-          <span>No generated conformer</span>
-          {status === 'failed' && <small>Structure generation failed; see warnings.</small>}
-        </div>
-      )}
-    </div>
-  )
 }
 
 type RegistryModel = {
@@ -79,594 +46,809 @@ type RegistryModel = {
   model_id: string
   status: string
   endpoint: string
-  target_unit?: string
+  validation?: Record<string, unknown>
+  dataset?: Record<string, unknown>
+  split?: Record<string, unknown>
   disclaimer?: string
-  validation?: Record<string, number | Record<string, number>>
 }
 
-function PredictionLab() {
-  const [models, setModels] = useState<RegistryModel[]>([])
-  const [query, setQuery] = useState('CC(=O)OC1=CC=CC=C1C(=O)O')
-  const [taskId, setTaskId] = useState('AMES_MUTAGENICITY_CLASSIFICATION')
-  const [prediction, setPrediction] = useState<any>(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+type PredictionResult = {
+  task_id: string
+  model_id: string
+  status: string
+  provenance: string
+  prediction: { label: string; probability: number; decision_threshold: number }
+  disclaimer: string
+}
+
+type TargetCohort = {
+  target_id: string
+  target_name: string
+  organism: string
+  assay_id: string
+  assay_type: string
+  compounds: number
+  scaffolds: number
+  calibration_count: number
+  test_count: number
+  random_forest?: string
+  cohort_id?: string
+}
+
+type TargetPrediction = {
+  status: string
+  scientific_status?: string
+  target_name?: string
+  target_id?: string
+  assay_id?: string
+  prediction?: { value: number; unit: string }
+  cohort_counts?: { compounds: number; scaffolds: number; train: number; validation: number; calibration: number; test: number }
+  reported_test_metrics?: { mae?: number; rmse?: number; r2?: number }
+  disclaimer?: string
+  reason?: string
+}
+
+type SimilarityResult = {
+  status: string
+  dataset?: string
+  training_compounds_compared?: number
+  neighbors?: Array<{
+    sample_id: string
+    canonical_smiles: string
+    similarity: number
+    label?: string
+    target_name?: string
+    target_id?: string
+    assay_id?: string
+    value?: number | null
+    unit?: string
+  }>
+  reason?: string
+}
+
+type DomainResult = {
+  status: string
+  nearest_training_similarity?: number
+  nearest_training_smiles?: string
+  threshold_basis?: string
+  training_compounds_compared?: number
+  reason?: string
+}
+
+type SensitivityResult = {
+  status: string
+  method?: string
+  model_id?: string
+  baseline_probability?: number
+  contributions?: Array<{
+    atom_index: number
+    atom_symbol: string
+    masked_fingerprint_bits: number
+    masked_probability: number
+    delta_probability: number
+  }>
+  interpretation?: string
+  limitation?: string
+  reason?: string
+}
+
+type ExternalReport = {
+  status?: string
+  candidate_exact_records?: number
+  previous_seen_compounds?: number
+  novel_unseen_scaffold_records?: number
+  limitation?: string
+  independent_validation_status?: string
+}
+
+type ConformalReport = {
+  status?: string
+  cohorts?: Array<{ status?: string; calibration_count?: string | number; target_id?: string; assay_id?: string }>
+  finite_sample_requirements?: { '90_percent_minimum_calibration_observations'?: number; '95_percent_minimum_calibration_observations'?: number }
+  interpretation?: string
+}
+
+type CalibrationReport = {
+  status?: string
+  models?: Record<string, unknown>
+}
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '')).replace(/\/+$/, '')
+const API = API_BASE + '/api/v1'
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(API + path, init)
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const detail = payload?.error?.message || payload?.detail?.message || payload?.detail || payload?.message
+    throw new Error(typeof detail === 'string' ? detail : 'Request failed with HTTP ' + response.status)
+  }
+  return payload as T
+}
+
+function postJson(body: unknown): RequestInit {
+  return {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }
+}
+
+const pages: Array<{ id: Page; label: string; description: string }> = [
+  { id: 'overview', label: 'Overview', description: 'A clear map of the working research capabilities.' },
+  { id: 'chemical', label: 'Chemical Lab', description: 'Resolve a compound and inspect its structure and calculated properties.' },
+  { id: 'ames', label: 'Ames Screening', description: 'Run the available scaffold-evaluated Ames Random Forest model.' },
+  { id: 'target', label: 'Target IC50', description: 'Explore target- and assay-specific protein IC50 research models.' },
+  { id: 'evidence', label: 'Evidence & Limits', description: 'Inspect measured validation, data provenance and known limitations.' },
+]
+
+function Viewer3D({ sdf }: { sdf: string | null }) {
+  const host = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    fetch(`${API}/predictions/registry`)
-      .then((response) => response.json())
-      .then((payload) => setModels(payload.models || []))
-      .catch(() => setModels([]))
-  }, [])
-
-  const runPrediction = async () => {
-    setLoading(true)
-    setError('')
-    setPrediction(null)
-    try {
-      const aliasMap: Record<string, string> = {
-        AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_RF: 'ames-rf',
-        AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_XGB: 'ames-xgboost',
-        AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_GCN: 'ames-gcn',
-        AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_GAT: 'ames-gat',
-        PROTEIN_TARGET_IC50_PHASE4_RF: 'ic50-rf',
-        PROTEIN_TARGET_IC50_PHASE4_XGB: 'ic50-xgboost',
-        PROTEIN_TARGET_IC50_PHASE4_GCN: 'ic50-gcn',
-        PROTEIN_TARGET_IC50_PHASE4_GAT: 'ic50-gat',
-      }
-      const route = aliasMap[taskId] ? `/predictions/${aliasMap[taskId]}` : `/predictions/${taskId}`
-      const response = await fetch(`${API}${route}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ smiles: query, explain: true }),
-      })
-      const payload = await response.json()
-      if (!response.ok) throw new Error(payload.error?.message || 'Prediction unavailable')
-      setPrediction(payload)
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Prediction unavailable')
-    } finally {
-      setLoading(false)
+    const element = host.current
+    if (!element || !sdf) return
+    element.innerHTML = ''
+    const viewer = $3Dmol.createViewer(element, { backgroundColor: 'white' })
+    viewer.addModel(sdf, 'sdf')
+    viewer.setStyle({}, { stick: { radius: 0.16 }, sphere: { scale: 0.24 } })
+    viewer.zoomTo()
+    viewer.render()
+    return () => {
+      element.innerHTML = ''
     }
-  }
+  }, [sdf])
 
-  const ames = models.find((model) => model.task_id === 'AMES_MUTAGENICITY_CLASSIFICATION')
-  const ic50 = models.find((model) => model.task_id === 'PROTEIN_TARGET_IC50_REGRESSION')
+  return <div ref={host} className="viewer-3d" aria-label="Generated three-dimensional molecular conformer" />
+}
+
+function StatusPill({ status, children }: { status: 'good' | 'warning' | 'muted'; children: React.ReactNode }) {
+  return <span className={'status-pill ' + status}><i />{children}</span>
+}
+
+function Metric({ label, value }: { label: string; value: number | string }) {
+  return (
+    <div className="metric">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  )
+}
+
+function Overview({ backendStatus, model, openPage }: {
+  backendStatus: string
+  model?: RegistryModel
+  openPage: (page: Page) => void
+}) {
+  const metrics = model?.validation || {}
+  const roc = typeof metrics.roc_auc === 'number' ? metrics.roc_auc.toFixed(3) : '—'
+  const pr = typeof metrics.pr_auc === 'number' ? metrics.pr_auc.toFixed(3) : '—'
 
   return (
-    <>
-      <header className="topbar">
-        <div><p className="eyebrow">Validated endpoint workspace</p><h1>Molecular Prediction Lab</h1></div>
-        <div className="status"><span /> Registry connected</div>
-      </header>
+    <div className="page-stack">
+      <section className="hero card">
+        <div className="hero-copy">
+          <p className="eyebrow">Computational chemistry · Bio-AI research</p>
+          <h2>From molecular structure to model evidence.</h2>
+          <p>AMR Sentinel is a research workbench for compound inspection, Ames mutagenicity screening and carefully scoped protein-target activity analysis.</p>
+          <div className="hero-actions">
+            <button className="primary" onClick={() => openPage('chemical')}>Open Chemical Lab</button>
+            <button className="secondary" onClick={() => openPage('ames')}>Run Ames screening</button>
+          </div>
+        </div>
+        <div className="hero-status">
+          <StatusPill status={backendStatus === 'connected' ? 'good' : backendStatus === 'checking' ? 'muted' : 'warning'}>
+            {backendStatus === 'connected' ? 'API connected' : backendStatus === 'checking' ? 'Checking API' : 'API unavailable'}
+          </StatusPill>
+          <span className="hero-stat">{model ? '1' : '0'}</span>
+          <span className="hero-stat-label">Public lightweight prediction model</span>
+          <div className="hero-divider" />
+          <span className="hero-stat">{roc}</span>
+          <span className="hero-stat-label">Ames scaffold test ROC-AUC</span>
+        </div>
+      </section>
 
-      <section className="prediction-grid">
-        <div className="card prediction-input">
-          <p className="eyebrow">Input</p><h2>Run registered prediction</h2>
-          <label htmlFor="prediction-task">Endpoint</label>
-          <select id="prediction-task" value={taskId} onChange={(event) => setTaskId(event.target.value)}>
-            <option value="AMES_MUTAGENICITY_CLASSIFICATION">Ames mutagenicity — Random Forest</option>
-            {ADVANCED_MODELS_ENABLED && (
-              <>
-                <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_RF">Ames — Phase 4 Random Forest</option>
-                <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_XGB">Ames — Phase 4 XGBoost</option>
-                <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_GCN">Ames — Phase 4 GCN</option>
-                <option value="AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_GAT">Ames — Phase 4 GAT</option>
-              </>
-            )}
-          </select>
-          <label htmlFor="prediction-smiles">SMILES</label>
-          <textarea id="prediction-smiles" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <button className="primary" onClick={runPrediction} disabled={loading || !query.trim()}>
-            {loading ? 'Running…' : 'Run prediction'}
+      <section className="section-block">
+        <div className="section-title">
+          <div><p className="eyebrow">Working modules</p><h3>Use the research tools</h3></div>
+          <span className="section-note">Each module below calls a live backend endpoint.</span>
+        </div>
+        <div className="feature-grid">
+          <button className="feature-card" onClick={() => openPage('chemical')}>
+            <span className="feature-number">01</span>
+            <strong>Chemical Lab</strong>
+            <p>Compound lookup, SMILES validation, 2D/3D structures and RDKit descriptors.</p>
+            <span className="feature-link">Open module →</span>
           </button>
-          {error && <div className="error" role="alert">{error}</div>}
-        </div>
-
-        <div className="card result-card">
-          <p className="eyebrow">Model output</p><h2>Result</h2>
-          {prediction ? (
-            <>
-              <span className="provenance predicted">Predicted</span>
-              {prediction.prediction?.probability !== undefined ? (
-                <>
-                  <div className="prediction-label">{prediction.prediction.label}</div>
-                  <div className="probability-track"><div style={{ width: `${Math.round(prediction.prediction.probability * 100)}%` }} /></div>
-                  <div className="probability-label">Model probability: {(prediction.prediction.probability * 100).toFixed(1)}%</div>
-                </>
-              ) : (
-                <div className="prediction-value">{prediction.prediction.value.toFixed(3)} <small>{prediction.prediction.unit}</small></div>
-              )}
-              <div className="model-meta"><span>{prediction.model_id}</span><small>{prediction.task_id}</small></div>
-              <p className="disclaimer">{prediction.disclaimer}</p>
-              <ExplanationPanel explanation={prediction.explanation} />
-            </>
-          ) : (
-            <div className="structure-empty">No prediction generated</div>
-          )}
-        </div>
-
-        <div className="card registry-card">
-          <p className="eyebrow">Endpoint registry</p><h2>Model availability</h2>
-          <RegistryRow title="Ames mutagenicity" model={ames} />
-          <RegistryRow title="Protein-target IC50" model={ic50} />
+          <button className="feature-card" onClick={() => openPage('ames')}>
+            <span className="feature-number">02</span>
+            <strong>Ames Screening</strong>
+            <p>Run the shipped Phase 4 Random Forest and inspect domain and atom-sensitivity diagnostics.</p>
+            <span className="feature-link">Open module →</span>
+          </button>
+          <button className="feature-card" onClick={() => openPage('target')}>
+            <span className="feature-number">03</span>
+            <strong>Protein-target IC50</strong>
+            <p>Explore Random Forest predictions tied to a specific ChEMBL target and assay.</p>
+            <span className="feature-link">Open module →</span>
+          </button>
+          <button className="feature-card" onClick={() => openPage('evidence')}>
+            <span className="feature-number">04</span>
+            <strong>Evidence & limits</strong>
+            <p>Review measured test metrics, external-validation status and calibration limitations.</p>
+            <span className="feature-link">Open module →</span>
+          </button>
         </div>
       </section>
 
-      <section className="validation-grid">
-        <ValidationCard title="Ames validation" model={ames} />
-        <ValidationCard title="Protein-target IC50 validation" model={ic50} />
-      </section>
-    </>
-  )
-}
-
-function ExplanationPanel({ explanation }: { explanation: any }) {
-  const contributions = explanation?.contributions || []
-  return (
-    <div className="shap-panel">
-      <div className="shap-heading"><strong>SHAP explanation</strong><span>{explanation?.status || 'unavailable'}</span></div>
-      {contributions.length ? (
-        <div className="shap-bars">
-          {contributions.slice(0, 8).map((item: { feature: string; shap_value: number }) => {
-            const magnitude = Math.min(100, Math.abs(item.shap_value) * 100)
-            return (
-              <div className="shap-row" key={item.feature}>
-                <code>{item.feature}</code>
-                <div><span className={item.shap_value >= 0 ? 'positive' : 'negative'} style={{ width: `${magnitude}%` }} /></div>
-                <small>{item.shap_value >= 0 ? '+' : ''}{item.shap_value.toFixed(4)}</small>
-              </div>
-            )
-          })}
+      <section className="two-column">
+        <div className="card info-card">
+          <p className="eyebrow">Ames model evidence</p>
+          <h3>{model?.model_id || 'Ames model not loaded'}</h3>
+          <p className="muted">TDC Ames benchmark · Bemis–Murcko scaffold split · held-out test evaluation.</p>
+          <div className="metric-grid compact">
+            <Metric label="ROC-AUC" value={roc} />
+            <Metric label="PR-AUC" value={pr} />
+            <Metric label="F1" value={typeof metrics.f1 === 'number' ? metrics.f1.toFixed(3) : '—'} />
+          </div>
         </div>
-      ) : <p>{explanation?.error || 'Explanation unavailable for this model.'}</p>}
+        <div className="card info-card">
+          <p className="eyebrow">Scientific scope</p>
+          <h3>What this public release does not claim</h3>
+          <p className="muted">It does not predict bacterial MIC, antibacterial growth-inhibition IC50, antibiotic susceptibility, resistance phenotype, ADMET or clinical outcomes. Protein-target pIC50 is a separate endpoint.</p>
+          <button className="text-button" onClick={() => openPage('evidence')}>Review limitations and validation →</button>
+        </div>
+      </section>
     </div>
   )
 }
 
-function RegistryRow({ title, model }: { title: string; model?: RegistryModel }) {
-  return (
-    <div className="registry-row">
-      <div><strong>{title}</strong><small>{model?.model_id || 'Not registered'}</small></div>
-      <span className={model?.status === 'available' ? 'available' : 'unavailable'}>{model?.status === 'available' ? 'Available' : 'Unavailable'}</span>
-    </div>
-  )
-}
-
-function ValidationCard({ title, model }: { title: string; model?: RegistryModel }) {
-  const validation = model?.validation
-  return (
-    <div className="card validation-card">
-      <p className="eyebrow">Measured validation</p><h3>{title}</h3>
-      {validation ? (
-        <div className="metric-grid">
-          {Object.entries(validation).map(([key, value]) => (
-            typeof value === 'number'
-              ? <div className="metric" key={key}><span>{key.replaceAll('_', ' ')}</span><strong>{value.toFixed(4)}</strong></div>
-              : <div className="metric" key={key}><span>{key.replaceAll('_', ' ')}</span><strong>{JSON.stringify(value)}</strong></div>
-          ))}
-        </div>
-      ) : <p className="no-validation">No validated metrics registered. Untrained models are not presented as functional.</p>}
-    </div>
-  )
-}
-
-function Phase5Lab() {
-  const [smiles, setSmiles] = useState('CC(=O)OC1=CC=CC=C1C(=O)O')
-  const [similarity, setSimilarity] = useState<any>(null)
-  const [domain, setDomain] = useState<any>(null)
-  const [explanation, setExplanation] = useState<any>(null)
-  const [targetData, setTargetData] = useState<any[]>([])
-  const [chemberta, setChemberta] = useState<any>(null)
-  const [external, setExternal] = useState<any>(null)
-
-  useEffect(() => {
-    fetch(`${API}/phase5/target-cohorts`).then(r => r.json()).then(d => setTargetData(d.cohorts || [])).catch(() => setTargetData([]))
-    fetch(`${API}/phase5/chemberta`).then(r => r.json()).then(setChemberta).catch(() => setChemberta(null))
-    fetch(`${API}/phase5/external-validation`).then(r => r.json()).then(setExternal).catch(() => setExternal(null))
-  }, [])
-
-  const run = async () => {
-    const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ smiles, task: 'AMES_MUTAGENICITY_CLASSIFICATION', limit: 8 }) }
-    const [s, d, e] = await Promise.all([
-      fetch(`${API}/phase5/similarity`, options).then(r => r.json()),
-      fetch(`${API}/phase5/applicability-domain`, options).then(r => r.json()),
-      fetch(`${API}/phase5/shap/local`, options).then(r => r.json()),
-    ])
-    setSimilarity(s)
-    setDomain(d)
-    setExplanation(e)
-  }
-
-  return (
-    <>
-      <header className="topbar"><div><p className="eyebrow">Scientific validation workspace</p><h1>Explainability &amp; Reliability</h1></div><div className="status"><span /> Real API outputs</div></header>
-      <section className="prediction-grid">
-        <div className="card prediction-input">
-          <p className="eyebrow">Compound</p><h2>Analyze molecule</h2>
-          <label htmlFor="phase5-smiles">SMILES</label>
-          <textarea id="phase5-smiles" value={smiles} onChange={e => setSmiles(e.target.value)} />
-          <button className="primary" onClick={run}>Run reliability analysis</button>
-        </div>
-        <div className="card result-card">
-          <p className="eyebrow">Applicability domain</p><h2>Training similarity</h2>
-          {domain ? (
-            <>
-              <span className={`provenance ${domain.status}`}>{domain.status?.replaceAll('_', ' ')}</span>
-              <div className="prediction-value">{domain.nearest_training_similarity?.toFixed(3) ?? 'N/A'} <small>Tanimoto</small></div>
-              <p className="disclaimer">{domain.threshold_basis}</p>
-              {domain.warning && <div className="error">Out-of-domain warning</div>}
-            </>
-          ) : <div className="structure-empty">No assessment generated</div>}
-        </div>
-        <div className="card registry-card">
-          <p className="eyebrow">SHAP validation</p><h2>Local explanation</h2>
-          {explanation ? (
-            <>
-              <span className={`registry-row ${explanation.status}`}>{explanation.status}</span>
-              <p className="disclaimer">{explanation.reason || `${explanation.feature_or_atom_contributions?.length || 0} validated contributions`}</p>
-              {(explanation.feature_or_atom_contributions || []).slice(0, 8).map((item: any) => <div className="registry-row" key={item.feature}><strong>{item.feature}</strong><small>{item.shap_value.toFixed(4)}</small></div>)}
-            </>
-          ) : <p className="no-validation">Run the reliability analysis.</p>}
-        </div>
-      </section>
-      <section className="validation-grid">
-        <div className="card validation-card">
-          <p className="eyebrow">Measured similarity database</p><h3>Nearest ChEMBL compounds</h3>
-          {(similarity?.neighbors || []).map((item: any) => (
-            <div className="registry-row" key={`${item.compound_id}-${item.assay_id}`}>
-              <div><strong>{item.compound_id}</strong><small>{item.target_name} · {item.assay_id}</small></div>
-              <span>{item.similarity.toFixed(3)}</span>
-            </div>
-          ))}
-          {!similarity?.neighbors?.length && <p className="no-validation">No neighbours generated.</p>}
-        </div>
-        <div className="card validation-card">
-          <p className="eyebrow">Phase 5 benchmarks</p><h3>Target, external and ChemBERTa status</h3>
-          <div className="registry-row"><div><strong>Eligible target cohorts</strong><small>{targetData.filter(x => x.eligible).length} targets meet the minimum rule</small></div></div>
-          <div className="registry-row"><div><strong>External validation</strong><small>{external?.status}: {external?.reason}</small></div></div>
-          <div className="registry-row"><div><strong>ChemBERTa</strong><small>{chemberta?.checkpoint || 'DeepChem/ChemBERTa-77M-MTR'} · {chemberta?.ames ? 'Frozen benchmark complete' : 'Unavailable'}</small></div></div>
-        </div>
-      </section>
-    </>
-  )
-}
-
-function Phase6Lab() {
-  const [targets, setTargets] = useState<any[]>([])
-  const [targetId, setTargetId] = useState('')
-  const [smiles, setSmiles] = useState('CC(=O)OC1=CC=CC=C1C(=O)O')
-  const [targetResult, setTargetResult] = useState<any>(null)
-  const [conformal, setConformal] = useState<any>(null)
-  const [calibration, setCalibration] = useState<any>(null)
-  const [gnn, setGnn] = useState<any>(null)
-  const [external, setExternal] = useState<any>(null)
-
-  useEffect(() => {
-    fetch(`${API}/phase6/targets`).then(r => r.json()).then(d => {
-      setTargets(d.targets || [])
-      if (d.targets?.length) setTargetId(d.targets[0].cohort_id || `${d.targets[0].target_id}::${d.targets[0].assay_id}`)
-    }).catch(() => setTargets([]))
-    fetch(`${API}/phase6/external-validation`).then(r => r.json()).then(setExternal).catch(() => setExternal(null))
-  }, [])
-
-  const run = async () => {
-    const body = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ smiles, task: 'AMES_MUTAGENICITY_CLASSIFICATION', model: 'random_forest' }) }
-    const [c, cal, g] = await Promise.all([
-      fetch(`${API}/phase6/conformal/ic50`, body).then(r => r.json()),
-      fetch(`${API}/phase6/calibration/ames`, body).then(r => r.json()),
-      fetch(`${API}/phase6/explain/gnn`, body).then(r => r.json()),
-    ])
-    setConformal(c)
-    setCalibration(cal)
-    setGnn(g)
-    if (targetId) {
-      const [selectedTargetId, selectedAssayId] = targetId.split('::')
-      fetch(`${API}/phase6/ic50/${selectedTargetId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ smiles, assay_id: selectedAssayId, model: 'random_forest' }),
-      }).then(r => r.json()).then(setTargetResult).catch(() => setTargetResult(null))
-    }
-  }
-
-  return (
-    <>
-      <header className="topbar"><div><p className="eyebrow">Target and uncertainty workspace</p><h1>Phase 6 Research Validation Studio</h1></div><div className="status"><span /> Validation API</div></header>
-      <section className="prediction-grid">
-        <div className="card prediction-input">
-          <p className="eyebrow">Compound and target</p><h2>Run supported analysis</h2>
-          <label htmlFor="phase6-smiles">SMILES</label>
-          <textarea id="phase6-smiles" value={smiles} onChange={e => setSmiles(e.target.value)} />
-          <label htmlFor="phase6-target">Target/assay cohort</label>
-          <select id="phase6-target" value={targetId} onChange={e => setTargetId(e.target.value)}>
-            {targets.map(target => <option key={`${target.target_id}-${target.assay_id}`} value={target.cohort_id || `${target.target_id}::${target.assay_id}`}>{target.target_name} · {target.target_id} · {target.assay_id} · {target.cohort_validation_status || 'research cohort'}</option>)}
-          </select>
-          <button className="primary" onClick={run}>Run validation analysis</button>
-        </div>
-        <div className="card result-card">
-          <p className="eyebrow">Target-specific IC50</p><h2>Prediction</h2>
-          {targetResult?.prediction ? (
-            <>
-              <div className="prediction-value">{targetResult.prediction.value.toFixed(3)} <small>{targetResult.prediction.unit}</small></div>
-              <div className="model-meta"><span>{targetResult.target_name}</span><small>{targetResult.target_id} · {targetResult.assay_id}</small></div>
-              <p className="disclaimer">{targetResult.disclaimer || 'Exploratory research output; not an experimental measurement.'}</p>
-              {targetResult.cohort_counts && <p className="disclaimer">Cohort: {targetResult.cohort_counts.compounds} compounds, {targetResult.cohort_counts.scaffolds} scaffolds; test n={targetResult.cohort_counts.test}. Reported test R²: {targetResult.reported_test_metrics?.r2 ?? 'not reported'}.</p>}
-            </>
-          ) : <p className="no-validation">{targetResult?.reason || 'No target-specific prediction available.'}</p>}
-        </div>
-        <div className="card registry-card">
-          <p className="eyebrow">Conformal uncertainty</p><h2>Pooled protein-target pIC50</h2>
-          {conformal?.intervals ? (
-            <>
-              <div className="prediction-value">{conformal.prediction.value.toFixed(3)} <small>pIC50</small></div>
-              <div className="registry-row"><strong>90% interval</strong><small>{conformal.intervals['0.9'].lower.toFixed(3)} — {conformal.intervals['0.9'].upper.toFixed(3)}</small></div>
-              <div className="registry-row"><strong>95% interval</strong><small>{conformal.intervals['0.95'].lower.toFixed(3)} — {conformal.intervals['0.95'].upper.toFixed(3)}</small></div>
-            </>
-          ) : <p className="no-validation">{conformal?.reason || 'Conformal result unavailable.'}</p>}
-        </div>
-      </section>
-      <section className="validation-grid">
-        <div className="card validation-card">
-          <p className="eyebrow">Ames calibration</p><h3>Raw vs calibration status</h3>
-          {calibration ? (
-            <>
-              <div className="prediction-value">{calibration.raw_probability?.toFixed(3) ?? 'N/A'} <small>raw probability</small></div>
-              <p className="disclaimer">Calibration fitted on the validation partition. Test partition was not used for calibration. Platt and isotonic metrics are available from the experiment report.</p>
-            </>
-          ) : <p className="no-validation">No calibration result generated.</p>}
-        </div>
-        <div className="card validation-card">
-          <p className="eyebrow">GNN and external validation</p><h3>Scientific status</h3>
-          <div className="registry-row"><div><strong>GNN explanation</strong><small>{gnn?.status || 'unavailable'} · {gnn?.reason || gnn?.method || 'No valid attribution artifact'}</small></div></div>
-          <div className="registry-row"><div><strong>External Ames/IC50</strong><small>{external?.status || 'blocked'} · {external?.ames || external?.protein_target_ic50}</small></div></div>
-        </div>
-      </section>
-    </>
-  )
-}
-
-function Phase7Lab() {
-  const [external, setExternal] = useState<any>(null)
-  const [conformal, setConformal] = useState<any>(null)
-  const [calibration, setCalibration] = useState<any>(null)
-  const [gnn, setGnn] = useState<any>(null)
-
-  useEffect(() => {
-    fetch(`${API}/phase7/external-validation`).then(r => r.json()).then(setExternal).catch(() => setExternal(null))
-    fetch(`${API}/phase7/target-conformal`).then(r => r.json()).then(setConformal).catch(() => setConformal(null))
-    fetch(`${API}/phase7/calibration`).then(r => r.json()).then(setCalibration).catch(() => setCalibration(null))
-    fetch(`${API}/phase7/gnn-explainer`).then(r => r.json()).then(setGnn).catch(() => setGnn(null))
-  }, [])
-
-  return (
-    <>
-      <header className="topbar"><div><p className="eyebrow">Final scientific validation</p><h1>Phase 7 Research Readiness</h1></div><div className="status"><span /> Genuine results only</div></header>
-      <section className="validation-grid">
-        <div className="card validation-card">
-          <p className="eyebrow">External validation</p><h3>{external?.status || 'blocked'}</h3>
-          <p className="no-validation">{external?.limitation || 'No compatible independent dataset passed overlap and assay review.'}</p>
-          {external?.candidate_exact_records !== undefined && <div className="metric-grid"><div className="metric"><span>Candidate records</span><strong>{external.candidate_exact_records}</strong></div><div className="metric"><span>Previous seen compounds</span><strong>{external.previous_seen_compounds}</strong></div><div className="metric"><span>Novel unseen scaffolds</span><strong>{external.novel_unseen_scaffold_records}</strong></div></div>}
-        </div>
-        <div className="card validation-card">
-          <p className="eyebrow">Target-specific conformal</p><h3>{conformal?.cohorts?.filter((c: any) => c.status === 'available').length || 0} fully available cohorts</h3><p className="no-validation">Finite split-conformal intervals require at least 9 calibration observations for 90% coverage and 19 for 95%. Scaffold/assay shift can weaken exchangeability assumptions.</p>
-          {(conformal?.cohorts || []).slice(0, 8).map((cohort: any) => (
-            <div className="registry-row" key={`${cohort.target_id}-${cohort.assay_id}`}>
-              <div><strong>{cohort.target_id}</strong><small>{cohort.assay_id}</small></div>
-              <span>{cohort.status}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="validation-grid">
-        <div className="card validation-card">
-          <p className="eyebrow">Ames calibration</p><h3>Validation-only Platt and isotonic</h3>
-          {calibration?.models?.random_forest ? (
-            <div className="metric-grid">
-              <div className="metric"><span>RF raw Brier</span><strong>{calibration.models.random_forest.raw.brier_score.toFixed(4)}</strong></div>
-              <div className="metric"><span>RF Platt Brier</span><strong>{calibration.models.random_forest.platt.brier_score.toFixed(4)}</strong></div>
-              <div className="metric"><span>RF isotonic Brier</span><strong>{calibration.models.random_forest.isotonic.brier_score.toFixed(4)}</strong></div>
-            </div>
-          ) : <p className="no-validation">Calibration report unavailable.</p>}
-        </div>
-        <div className="card validation-card">
-          <p className="eyebrow">GNN explanation</p><h3>{gnn?.status || 'unavailable'}</h3>
-          <p className="no-validation">{gnn?.reason || 'No validated GNN atom/bond attribution.'}</p>
-          {gnn?.node_mask_shape && <div className="metric-grid"><div className="metric"><span>Node mask shape</span><strong>{gnn.node_mask_shape.join(' x ')}</strong></div><div className="metric"><span>Perturbation</span><strong>{gnn.validation || 'Unavailable'}</strong></div></div>}
-        </div>
-      </section>
-    </>
-  )
-}
-
-function App() {
-  const [activePage, setActivePage] = useState<'chemical' | 'predictions' | 'phase5' | 'phase6' | 'phase7'>('chemical')
+function ChemicalLab() {
+  const [inputType, setInputType] = useState<InputType>('name')
   const [query, setQuery] = useState('aspirin')
-  const [queryType, setQueryType] = useState<'name' | 'smiles' | 'pubchem_cid' | 'inchi' | 'inchikey'>('name')
-  const [result, setResult] = useState<ResolveResult | null>(null)
+  const [compound, setCompound] = useState<CompoundResult | null>(null)
   const [structure, setStructure] = useState<StructureResult | null>(null)
+  const [view, setView] = useState<'2d' | '3d'>('2d')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [activeView, setActiveView] = useState<'2d' | '3d'>('2d')
+  const [notice, setNotice] = useState('')
 
   const resolve = async () => {
     setLoading(true)
     setError('')
-    setResult(null)
+    setNotice('')
+    setCompound(null)
     setStructure(null)
     try {
-      const response = await fetch(`${API}/chemistry/resolve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: query.trim(), query_type: queryType }),
-      })
-      const payload = await response.json()
-      if (!response.ok) throw new Error(payload.error?.message || 'Compound lookup failed')
-      setResult(payload)
-
-      const smiles = payload.isomeric_smiles
-      const structureResponse = await fetch(`${API}/chemistry/structure`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ smiles, include_3d: true }),
-      })
-      const structurePayload = await structureResponse.json()
-      if (structureResponse.ok) setStructure(structurePayload)
+      const resolved = await api<CompoundResult>('/chemistry/resolve', postJson({ query: query.trim(), query_type: inputType }))
+      setCompound(resolved)
+      const generated = await api<StructureResult>('/chemistry/structure', postJson({ smiles: resolved.isomeric_smiles || resolved.canonical_smiles, include_3d: true }))
+      setStructure(generated)
+      setNotice('Compound resolved from ' + resolved.source + '.')
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Unexpected error')
+      setError(caught instanceof Error ? caught.message : 'Compound resolution failed.')
     } finally {
       setLoading(false)
     }
   }
 
+  const copy = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setNotice(label + ' copied to clipboard.')
+    } catch {
+      setNotice('Clipboard access is unavailable in this browser.')
+    }
+  }
+
+  return (
+    <div className="page-stack">
+      <section className="page-intro">
+        <div><p className="eyebrow">Compound workspace</p><h2>Chemical Lab</h2><p>Resolve a name or molecular identifier, validate the structure and inspect RDKit-calculated properties.</p></div>
+        <StatusPill status="good">RDKit + PubChem endpoints</StatusPill>
+      </section>
+
+      <section className="chemical-grid">
+        <div className="card input-card">
+          <p className="eyebrow">Input</p>
+          <h3>Resolve compound</h3>
+          <label htmlFor="chemical-input-type">Input type</label>
+          <select id="chemical-input-type" value={inputType} onChange={event => setInputType(event.target.value as InputType)}>
+            <option value="name">Compound name (PubChem)</option>
+            <option value="smiles">SMILES</option>
+            <option value="pubchem_cid">PubChem CID</option>
+            <option value="inchi">InChI</option>
+            <option value="inchikey">InChIKey</option>
+          </select>
+          <label htmlFor="chemical-query">Query</label>
+          <textarea id="chemical-query" value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. aspirin or a SMILES string" />
+          <button className="primary full-width" onClick={resolve} disabled={loading || !query.trim()}>{loading ? 'Resolving…' : 'Resolve compound'}</button>
+          {error && <div className="alert error" role="alert">{error}</div>}
+          {notice && <p className="inline-notice">{notice}</p>}
+          {compound && (
+            <div className="source-card">
+              <span>Data provenance</span>
+              <strong>{compound.source}</strong>
+              <small>Record ID: {compound.source_id}</small>
+              <small>RDKit {compound.rdkit_version}</small>
+            </div>
+          )}
+        </div>
+
+        <div className="card structure-card">
+          <div className="structure-head">
+            <div><p className="eyebrow">Molecular structure</p><h3>{compound?.name || 'Structure preview'}</h3></div>
+            <div className="tabs">
+              <button className={view === '2d' ? 'active' : ''} onClick={() => setView('2d')}>2D</button>
+              <button className={view === '3d' ? 'active' : ''} onClick={() => setView('3d')} disabled={!structure?.conformer_sdf}>3D</button>
+            </div>
+          </div>
+          {compound && view === '2d' && <div className="structure-svg" dangerouslySetInnerHTML={{ __html: compound.image_svg }} />}
+          {compound && view === '3d' && structure?.conformer_sdf && <Viewer3D sdf={structure.conformer_sdf} />}
+          {!compound && <div className="empty-state">{loading ? 'Resolving structure…' : 'Resolve a compound to display its structure.'}</div>}
+          {compound && view === '3d' && !structure?.conformer_sdf && <div className="empty-state">A 3D conformer could not be generated for this structure.</div>}
+          {structure?.warnings?.map((warning, index) => <p className="warning-text" key={index}>{warning}</p>)}
+          {structure?.conformer_status === 'generated' && <p className="footnote">3D coordinates are an RDKit-generated conformer, not an experimental structure.</p>}
+        </div>
+
+        <div className="card properties-card">
+          <p className="eyebrow">Calculated descriptors</p>
+          <h3>Physicochemical profile</h3>
+          {compound ? (
+            <>
+              <div className="property-grid">
+                <Metric label="Molecular formula" value={compound.properties.molecular_formula} />
+                <Metric label="Molecular weight" value={compound.properties.molecular_weight.toFixed(2) + ' g/mol'} />
+                <Metric label="MolLogP" value={compound.properties.mol_logp.toFixed(2)} />
+                <Metric label="TPSA" value={compound.properties.tpsa.toFixed(2) + ' Å²'} />
+                <Metric label="H-bond donors" value={compound.properties.hbd} />
+                <Metric label="H-bond acceptors" value={compound.properties.hba} />
+                <Metric label="Rotatable bonds" value={compound.properties.rotatable_bonds} />
+                <Metric label="Ring count" value={compound.properties.ring_count} />
+                <Metric label="Aromatic rings" value={compound.properties.aromatic_ring_count} />
+                <Metric label="Formal charge" value={compound.properties.formal_charge} />
+                <Metric label="QED (heuristic)" value={compound.properties.qed.toFixed(3)} />
+              </div>
+              <div className="copy-list">
+                <div><span>Canonical SMILES</span><code>{compound.canonical_smiles}</code><button onClick={() => copy(compound.canonical_smiles, 'Canonical SMILES')}>Copy</button></div>
+                <div><span>Isomeric SMILES</span><code>{compound.isomeric_smiles}</code><button onClick={() => copy(compound.isomeric_smiles, 'Isomeric SMILES')}>Copy</button></div>
+                {compound.inchikey && <div><span>InChIKey</span><code>{compound.inchikey}</code><button onClick={() => copy(compound.inchikey || '', 'InChIKey')}>Copy</button></div>}
+              </div>
+            </>
+          ) : <div className="empty-state short">Descriptors will appear after compound resolution.</div>}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function AmesScreening({ model }: { model?: RegistryModel }) {
+  const [smiles, setSmiles] = useState('CC(=O)OC1=CC=CC=C1C(=O)O')
+  const [prediction, setPrediction] = useState<PredictionResult | null>(null)
+  const [domain, setDomain] = useState<DomainResult | null>(null)
+  const [sensitivity, setSensitivity] = useState<SensitivityResult | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [analysisErrors, setAnalysisErrors] = useState<string[]>([])
+
+  const run = async () => {
+    setLoading(true)
+    setError('')
+    setAnalysisErrors([])
+    setPrediction(null)
+    setDomain(null)
+    setSensitivity(null)
+    const requests = await Promise.allSettled([
+      api<PredictionResult>('/predictions/ames-rf', postJson({ smiles: smiles.trim(), explain: false })),
+      api<DomainResult>('/phase5/applicability-domain', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION' })),
+      api<SensitivityResult>('/phase5/ames-atom-sensitivity', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION' })),
+    ])
+
+    if (requests[0].status === 'fulfilled') setPrediction(requests[0].value)
+    else setError(requests[0].reason instanceof Error ? requests[0].reason.message : 'Ames prediction failed.')
+    if (requests[1].status === 'fulfilled') setDomain(requests[1].value)
+    else setAnalysisErrors(items => items.concat('Applicability-domain check: ' + String(requests[1].reason)))
+    if (requests[2].status === 'fulfilled') setSensitivity(requests[2].value)
+    else setAnalysisErrors(items => items.concat('Atom sensitivity: ' + String(requests[2].reason)))
+    setLoading(false)
+  }
+
+  const metrics = model?.validation || {}
+  const probability = prediction?.prediction?.probability
+  const threshold = prediction?.prediction?.decision_threshold
+
+  return (
+    <div className="page-stack">
+      <section className="page-intro">
+        <div><p className="eyebrow">Toxicity benchmark screening</p><h2>Ames Mutagenicity Screening</h2><p>Use a single public Random Forest endpoint with scaffold-held-out benchmark evidence and molecule-specific domain diagnostics.</p></div>
+        <StatusPill status={model ? 'good' : 'warning'}>{model ? 'Model artifact registered' : 'Model unavailable'}</StatusPill>
+      </section>
+
+      <section className="analysis-layout">
+        <div className="card input-card">
+          <p className="eyebrow">Molecular input</p>
+          <h3>Run Ames prediction</h3>
+          <label htmlFor="ames-smiles">SMILES</label>
+          <textarea id="ames-smiles" value={smiles} onChange={event => setSmiles(event.target.value)} placeholder="Paste a valid SMILES string" />
+          <button className="primary full-width" onClick={run} disabled={loading || !smiles.trim() || !model}>{loading ? 'Running model and diagnostics…' : 'Run screening'}</button>
+          {error && <div className="alert error" role="alert">{error}</div>}
+          {analysisErrors.map(item => <p className="inline-notice" key={item}>{item}</p>)}
+          <p className="footnote">Only the deployed Phase 4 Random Forest is selectable in this lightweight public release.</p>
+        </div>
+
+        <div className="card result-card">
+          <p className="eyebrow">Model output</p>
+          <h3>Prediction result</h3>
+          {prediction && probability !== undefined ? (
+            <>
+              <StatusPill status="good">Prediction generated</StatusPill>
+              <div className="result-label">{prediction.prediction.label}</div>
+              <div className="probability-row"><strong>{(probability * 100).toFixed(1)}%</strong><span>Model probability</span></div>
+              <div className="probability-track"><div style={{ width: (probability * 100) + '%' }} /></div>
+              <p className="muted">Decision threshold: {typeof threshold === 'number' ? threshold.toFixed(2) : '0.50'}. This probability is not a clinical safety score.</p>
+              <div className="model-meta"><span>{prediction.model_id}</span><small>{prediction.task_id}</small></div>
+            </>
+          ) : <div className="empty-state">{loading ? 'Waiting for the model…' : 'Run a screening to display the model output.'}</div>}
+        </div>
+
+        <div className="card diagnostic-card">
+          <p className="eyebrow">Applicability domain</p>
+          <h3>Similarity to training chemistry</h3>
+          {domain ? (
+            <>
+              <StatusPill status={domain.status === 'in_domain' ? 'good' : domain.status === 'borderline' ? 'warning' : 'warning'}>{domain.status.replaceAll('_', ' ')}</StatusPill>
+              <div className="domain-score">{typeof domain.nearest_training_similarity === 'number' ? domain.nearest_training_similarity.toFixed(3) : '—'}</div>
+              <p className="muted">Nearest training Tanimoto similarity. This is a screening diagnostic, not a guarantee of prediction reliability.</p>
+              <p className="footnote">{domain.training_compounds_compared || 'Training'} training compounds compared.</p>
+            </>
+          ) : <div className="empty-state short">Domain assessment appears after a screening run.</div>}
+        </div>
+      </section>
+
+      <section className="two-column">
+        <div className="card info-card">
+          <p className="eyebrow">Local model sensitivity</p>
+          <h3>Atom-environment perturbation</h3>
+          {sensitivity?.status === 'available' ? (
+            <>
+              <p className="muted">Baseline model probability: {((sensitivity.baseline_probability || 0) * 100).toFixed(1)}%</p>
+              <div className="sensitivity-list">
+                {(sensitivity.contributions || []).map(item => (
+                  <div className="sensitivity-row" key={item.atom_index}>
+                    <strong>Atom {item.atom_index + 1} · {item.atom_symbol}</strong>
+                    <span className={item.delta_probability >= 0 ? 'delta-positive' : 'delta-negative'}>{item.delta_probability >= 0 ? '+' : ''}{(item.delta_probability * 100).toFixed(2)} pp</span>
+                  </div>
+                ))}
+              </div>
+              <p className="footnote">{sensitivity.interpretation}</p>
+              <p className="footnote">{sensitivity.limitation}</p>
+            </>
+          ) : <p className="muted">{sensitivity?.reason || 'Run a screening to calculate atom-environment sensitivity.'}</p>}
+        </div>
+
+        <div className="card info-card">
+          <p className="eyebrow">Held-out test metrics</p>
+          <h3>{model?.model_id || 'Ames Random Forest'}</h3>
+          <p className="muted">TDC Ames · Bemis–Murcko scaffold split. These are dataset-level test metrics, not per-compound confidence intervals.</p>
+          <div className="metric-grid compact">
+            <Metric label="ROC-AUC" value={typeof metrics.roc_auc === 'number' ? metrics.roc_auc.toFixed(3) : '—'} />
+            <Metric label="PR-AUC" value={typeof metrics.pr_auc === 'number' ? metrics.pr_auc.toFixed(3) : '—'} />
+            <Metric label="F1" value={typeof metrics.f1 === 'number' ? metrics.f1.toFixed(3) : '—'} />
+            <Metric label="Sensitivity" value={typeof metrics.sensitivity === 'number' ? metrics.sensitivity.toFixed(3) : '—'} />
+            <Metric label="Specificity" value={typeof metrics.specificity === 'number' ? metrics.specificity.toFixed(3) : '—'} />
+          </div>
+          <p className="disclaimer">Research screening only. This output is not a mutagenicity determination, safety certification, or substitute for experimental testing.</p>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function TargetIc50({ backendStatus }: { backendStatus: string }) {
+  const [targets, setTargets] = useState<TargetCohort[]>([])
+  const [selected, setSelected] = useState('')
+  const [smiles, setSmiles] = useState('CC(=O)OC1=CC=CC=C1C(=O)O')
+  const [result, setResult] = useState<TargetPrediction | null>(null)
+  const [loadingTargets, setLoadingTargets] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
   useEffect(() => {
-    resolve()
-    // Load the initial example once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let active = true
+    api<{ targets: TargetCohort[] }>('/phase6/targets')
+      .then(payload => {
+        if (!active) return
+        const available = (payload.targets || []).filter(item => item.target_id && item.assay_id)
+        setTargets(available)
+        if (available.length) setSelected(available[0].target_id + '::' + available[0].assay_id)
+      })
+      .catch(caught => {
+        if (active) setError(caught instanceof Error ? caught.message : 'Target cohort list is unavailable.')
+      })
+      .finally(() => { if (active) setLoadingTargets(false) })
+    return () => { active = false }
   }, [])
 
-  const copy = async (value: string) => {
-    await navigator.clipboard?.writeText(value)
+  const selectedParts = selected.split('::')
+  const selectedTarget = targets.find(item => item.target_id === selectedParts[0] && item.assay_id === selectedParts[1])
+
+  const run = async () => {
+    if (!selectedTarget) return
+    setLoading(true)
+    setError('')
+    setResult(null)
+    try {
+      const response = await api<TargetPrediction>(
+        '/phase6/ic50/' + encodeURIComponent(selectedTarget.target_id),
+        postJson({ smiles: smiles.trim(), assay_id: selectedTarget.assay_id, model: 'random_forest' }),
+      )
+      if (response.status !== 'available' || !response.prediction) {
+        throw new Error(response.reason || 'No supported target/assay prediction is available.')
+      }
+      setResult(response)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Target-specific prediction failed.')
+    } finally {
+      setLoading(false)
+    }
   }
+
+  const counts = result?.cohort_counts
+  const scores = result?.reported_test_metrics
+
+  return (
+    <div className="page-stack">
+      <section className="page-intro">
+        <div><p className="eyebrow">ChEMBL protein assay models</p><h2>Protein-target IC50</h2><p>Select an exact target and assay cohort. The result is exploratory protein-target pIC50, never bacterial MIC or antibacterial growth-inhibition IC50.</p></div>
+        <StatusPill status={backendStatus === 'connected' ? 'good' : 'warning'}>Target API {backendStatus === 'connected' ? 'connected' : 'not verified'}</StatusPill>
+      </section>
+
+      <section className="analysis-layout target-layout">
+        <div className="card input-card">
+          <p className="eyebrow">Target and compound</p>
+          <h3>Choose a cohort</h3>
+          <label htmlFor="target-cohort">Target · assay · organism</label>
+          <select id="target-cohort" value={selected} onChange={event => setSelected(event.target.value)} disabled={loadingTargets || targets.length === 0}>
+            {targets.map(item => (
+              <option key={item.target_id + '::' + item.assay_id} value={item.target_id + '::' + item.assay_id}>
+                {item.target_name} · {item.target_id} · {item.assay_id} · {item.organism}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="target-smiles">SMILES</label>
+          <textarea id="target-smiles" value={smiles} onChange={event => setSmiles(event.target.value)} />
+          <button className="primary full-width" onClick={run} disabled={loading || loadingTargets || !selected || !smiles.trim()}>{loading ? 'Running target model…' : 'Run target-specific RF'}</button>
+          {error && <div className="alert error" role="alert">{error}</div>}
+          {loadingTargets && <p className="inline-notice">Loading registered target/assay cohorts…</p>}
+          {!loadingTargets && targets.length === 0 && <p className="inline-notice">No target cohorts were returned by the API.</p>}
+        </div>
+
+        <div className="card result-card">
+          <p className="eyebrow">Exploratory prediction</p>
+          <h3>Predicted protein-target pIC50</h3>
+          {result?.prediction ? (
+            <>
+              <StatusPill status="warning">Low-sample research cohort</StatusPill>
+              <div className="target-score">{result.prediction.value.toFixed(3)} <small>pIC50</small></div>
+              <p className="muted">{result.target_name} · {result.target_id} · {result.assay_id}</p>
+              <p className="disclaimer">{result.disclaimer}</p>
+            </>
+          ) : <div className="empty-state">{loading ? 'Waiting for target model…' : 'Run a target/assay prediction to display pIC50.'}</div>}
+        </div>
+
+        <div className="card diagnostic-card">
+          <p className="eyebrow">Cohort evidence</p>
+          <h3>Training and test sample counts</h3>
+          {counts ? (
+            <div className="metric-grid compact">
+              <Metric label="Compounds" value={counts.compounds} />
+              <Metric label="Scaffolds" value={counts.scaffolds} />
+              <Metric label="Train" value={counts.train} />
+              <Metric label="Validation" value={counts.validation} />
+              <Metric label="Calibration" value={counts.calibration} />
+              <Metric label="Test" value={counts.test} />
+            </div>
+          ) : <div className="empty-state short">Cohort counts appear with the prediction.</div>}
+        </div>
+      </section>
+
+      <section className="card info-card">
+        <p className="eyebrow">Held-out cohort metrics</p>
+        <h3>Random Forest test results</h3>
+        {scores ? (
+          <div className="metric-grid compact">
+            <Metric label="MAE" value={typeof scores.mae === 'number' ? scores.mae.toFixed(3) : '—'} />
+            <Metric label="RMSE" value={typeof scores.rmse === 'number' ? scores.rmse.toFixed(3) : '—'} />
+            <Metric label="R²" value={typeof scores.r2 === 'number' ? scores.r2.toFixed(3) : '—'} />
+          </div>
+        ) : <p className="muted">Select a cohort and run the model to display its reported test metrics.</p>}
+        <p className="disclaimer">These cohorts are small and have insufficient calibration observations for target-specific conformal intervals. Some held-out R² values are negative. Use as a model-evaluation demonstration, not as experimental prioritisation or a go/no-go decision.</p>
+      </section>
+    </div>
+  )
+}
+
+function EvidencePage({ models }: { models: RegistryModel[] }) {
+  const [external, setExternal] = useState<ExternalReport | null>(null)
+  const [conformal, setConformal] = useState<ConformalReport | null>(null)
+  const [calibration, setCalibration] = useState<CalibrationReport | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      api<ExternalReport>('/phase7/external-validation'),
+      api<ConformalReport>('/phase7/target-conformal'),
+      api<CalibrationReport>('/phase7/calibration'),
+    ]).then(([externalReport, conformalReport, calibrationReport]) => {
+      if (!active) return
+      setExternal(externalReport)
+      setConformal(conformalReport)
+      setCalibration(calibrationReport)
+    }).catch(caught => {
+      if (active) setError(caught instanceof Error ? caught.message : 'Evidence reports could not be loaded.')
+    })
+    return () => { active = false }
+  }, [])
+
+  const ames = models.find(item => item.task_id === 'AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_RF')
+  const metrics = ames?.validation || {}
+  const cohorts = conformal?.cohorts || []
+  const availableIntervals = cohorts.filter(item => item.status === 'available').length
+  const calibrationRows = cohorts.reduce((total, item) => total + (Number(item.calibration_count) || 0), 0)
+
+  return (
+    <div className="page-stack">
+      <section className="page-intro">
+        <div><p className="eyebrow">Model cards and data checks</p><h2>Evidence & limitations</h2><p>Review exactly what was measured, how it was split and which research claims remain unsupported.</p></div>
+        <StatusPill status="good">Evidence reports</StatusPill>
+      </section>
+
+      {error && <div className="alert error" role="alert">{error}</div>}
+
+      <section className="two-column">
+        <div className="card info-card">
+          <p className="eyebrow">Ames validation</p>
+          <h3>{ames?.model_id || 'Phase 4 Ames Random Forest'}</h3>
+          <div className="metric-grid compact">
+            <Metric label="ROC-AUC" value={typeof metrics.roc_auc === 'number' ? metrics.roc_auc.toFixed(3) : '—'} />
+            <Metric label="PR-AUC" value={typeof metrics.pr_auc === 'number' ? metrics.pr_auc.toFixed(3) : '—'} />
+            <Metric label="F1" value={typeof metrics.f1 === 'number' ? metrics.f1.toFixed(3) : '—'} />
+            <Metric label="Sensitivity" value={typeof metrics.sensitivity === 'number' ? metrics.sensitivity.toFixed(3) : '—'} />
+            <Metric label="Specificity" value={typeof metrics.specificity === 'number' ? metrics.specificity.toFixed(3) : '—'} />
+          </div>
+          <p className="muted">The metrics come from a held-out scaffold partition. They are not external validation and do not establish clinical or regulatory performance.</p>
+        </div>
+
+        <div className="card info-card">
+          <p className="eyebrow">External validation</p>
+          <h3>{external?.status || 'Loading external validation report'}</h3>
+          <div className="metric-grid compact">
+            <Metric label="Candidate records" value={external?.candidate_exact_records ?? '—'} />
+            <Metric label="Previously seen compounds" value={external?.previous_seen_compounds ?? '—'} />
+            <Metric label="Novel scaffolds" value={external?.novel_unseen_scaffold_records ?? '—'} />
+          </div>
+          <p className="disclaimer">{external?.limitation || 'The external validation report is loading.'}</p>
+        </div>
+      </section>
+
+      <section className="two-column">
+        <div className="card info-card">
+          <p className="eyebrow">Target-specific uncertainty</p>
+          <h3>{availableIntervals} of {cohorts.length || '—'} cohorts have finite conformal intervals</h3>
+          <div className="metric-grid compact">
+            <Metric label="Calibration observations across cohorts" value={calibrationRows || '—'} />
+            <Metric label="Minimum for finite 90% interval" value={conformal?.finite_sample_requirements?.['90_percent_minimum_calibration_observations'] ?? 9} />
+            <Metric label="Minimum for finite 95% interval" value={conformal?.finite_sample_requirements?.['95_percent_minimum_calibration_observations'] ?? 19} />
+          </div>
+          <p className="disclaimer">{conformal?.interpretation || 'No target-specific conformal intervals are presented.'}</p>
+        </div>
+        <div className="card info-card">
+          <p className="eyebrow">Calibration</p>
+          <h3>Ames validation-only calibration</h3>
+          <p className="muted">Platt and isotonic calibration are reported separately from the held-out test partition. Calibration data must not be mistaken for independent external validation.</p>
+          <StatusPill status={calibration?.status === 'available' ? 'good' : 'warning'}>{calibration?.status || 'Loading calibration report'}</StatusPill>
+          <p className="footnote">GNN atom/bond attribution and ChemBERTa inference are not enabled in this public free-tier build.</p>
+        </div>
+      </section>
+
+      <section className="card info-card">
+        <p className="eyebrow">Endpoint boundaries</p>
+        <h3>Interpretation rules</h3>
+        <ul className="evidence-list">
+          <li>Ames output is a model prediction, not an experimental mutagenicity result or safety certification.</li>
+          <li>Protein-target pIC50 is assay-specific protein activity. It is not bacterial MIC or antibacterial growth-inhibition IC50.</li>
+          <li>No independent external validation dataset has passed compound and scaffold overlap checks.</li>
+          <li>No target-specific 90% or 95% conformal interval is published because calibration cohorts are too small.</li>
+          <li>AMR phenotype, antibiotic susceptibility, ADMET and clinical recommendations are outside this release.</li>
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+function App() {
+  const [page, setPage] = useState<Page>('overview')
+  const [backendStatus, setBackendStatus] = useState('checking')
+  const [models, setModels] = useState<RegistryModel[]>([])
+  const [registryError, setRegistryError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    if (!API_BASE) {
+      setBackendStatus('offline')
+      setRegistryError('VITE_API_BASE_URL is not configured.')
+      return
+    }
+    fetch(API_BASE + '/health')
+      .then(response => {
+        if (!response.ok) throw new Error('Health check returned HTTP ' + response.status)
+        return response.json()
+      })
+      .then(() => { if (active) setBackendStatus('connected') })
+      .catch(() => { if (active) setBackendStatus('offline') })
+
+    api<{ models: RegistryModel[] }>('/predictions/registry')
+      .then(payload => { if (active) setModels(payload.models || []) })
+      .catch(caught => {
+        if (active) setRegistryError(caught instanceof Error ? caught.message : 'Model registry could not be loaded.')
+      })
+    return () => { active = false }
+  }, [])
+
+  const amesModel = models.find(item => item.task_id === 'AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_RF')
+  const heading = pages.find(item => item.id === page) || pages[0]
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">A</div>
-          <div><strong>AMR Sentinel</strong><span>AI</span></div>
+          <div><strong>AMR Sentinel</strong><span>RESEARCH WORKBENCH</span></div>
         </div>
-        <nav aria-label="Primary navigation">
-          <button className="nav-item">Overview</button>
-          <button className={`nav-item ${activePage === 'chemical' ? 'active' : ''}`} onClick={() => setActivePage('chemical')}>Chemical Lab</button>
-          <button className={`nav-item ${activePage === 'predictions' ? 'active' : ''}`} onClick={() => setActivePage('predictions')}>Molecular Predictions</button>
-          <button className={`nav-item ${activePage === 'phase5' ? 'active' : ''}`} onClick={() => setActivePage('phase5')}>Explainability &amp; Reliability</button>
-          <button className={`nav-item ${activePage === 'phase6' ? 'active' : ''}`} onClick={() => setActivePage('phase6')}>Research Validation</button>
-          <button className={`nav-item ${activePage === 'phase7' ? 'active' : ''}`} onClick={() => setActivePage('phase7')}>Phase 7 Readiness</button>
-          <button className="nav-item planned">Antibacterial Activity <small>Planned</small></button>
-          <button className="nav-item planned">AMR Surveillance <small>Planned</small></button>
-          <button className="nav-item planned">Safety &amp; ADMET <small>Planned</small></button>
-          <button className="nav-item planned">Drug–Target Lab <small>Phase 2</small></button>
+        <nav aria-label="Main navigation">
+          {pages.map((item, index) => (
+            <button key={item.id} className={page === item.id ? 'nav-item active' : 'nav-item'} onClick={() => setPage(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+              <span className="nav-number">0{index + 1}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
         </nav>
-        <div className="research-note">Research tool only — not clinical decision support</div>
+        <div className="sidebar-footer">
+          <StatusPill status={backendStatus === 'connected' ? 'good' : backendStatus === 'checking' ? 'muted' : 'warning'}>
+            {backendStatus === 'connected' ? 'Backend online' : backendStatus === 'checking' ? 'Checking backend' : 'Backend offline'}
+          </StatusPill>
+          <p>Computational research only. Not clinical decision support.</p>
+        </div>
       </aside>
 
-      <main>
-        {!API_CONFIGURED && (
-          <div className="error" role="alert">
-            Backend URL is not configured. Set VITE_API_BASE_URL in Vercel to your Render API URL, then redeploy.
-          </div>
-        )}
-        {activePage === 'phase7' ? <Phase7Lab /> : activePage === 'phase6' ? <Phase6Lab /> : activePage === 'phase5' ? <Phase5Lab /> : activePage === 'predictions' ? <PredictionLab /> : (
-        <>
+      <main className="main-content">
         <header className="topbar">
-          <div>
-            <p className="eyebrow">Compound workspace</p>
-            <h1>Chemical Lab</h1>
+          <div className="mobile-brand"><span className="brand-mark">A</span><strong>AMR Sentinel</strong></div>
+          <div className="page-heading">
+            <p className="eyebrow">AMR Sentinel · Bio-AI</p>
+            <h1>{heading.label}</h1>
+            <p>{heading.description}</p>
           </div>
-          <div className="status"><span /> API ready</div>
+          <div className="topbar-right">
+            <StatusPill status={backendStatus === 'connected' ? 'good' : backendStatus === 'checking' ? 'muted' : 'warning'}>
+              {backendStatus === 'connected' ? 'API connected' : backendStatus === 'checking' ? 'Checking' : 'API offline'}
+            </StatusPill>
+            <select className="mobile-nav" value={page} onChange={event => setPage(event.target.value as Page)} aria-label="Navigate sections">
+              {pages.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </div>
         </header>
 
-        <section className="lab-grid">
-          <aside className="search-panel card">
-            <div className="section-heading">
-              <div><p className="eyebrow">Input</p><h2>Resolve compound</h2></div>
-            </div>
-            <label htmlFor="query-type">Input type</label>
-            <select id="query-type" value={queryType} onChange={(event) => setQueryType(event.target.value as typeof queryType)}>
-              <option value="name">Compound name</option>
-              <option value="smiles">SMILES</option>
-              <option value="pubchem_cid">PubChem CID</option>
-              <option value="inchi">InChI</option>
-              <option value="inchikey">InChIKey</option>
-            </select>
-            <label htmlFor="compound-query">Query</label>
-            <textarea id="compound-query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter a compound name or molecular identifier" />
-            <button className="primary" onClick={resolve} disabled={loading || !query.trim()}>
-              {loading ? 'Resolving…' : 'Resolve compound'}
-            </button>
-            {error && <div className="error" role="alert">{error}</div>}
-            {result && (
-              <div className="source-block">
-                <span>Source</span>
-                <strong>{result.source}</strong>
-                <small>ID: {result.source_id}</small>
-              </div>
-            )}
-          </aside>
-
-          <section className="structure-panel card">
-            <div className="structure-tabs" role="tablist">
-              <button role="tab" aria-selected={activeView === '2d'} className={activeView === '2d' ? 'active' : ''} onClick={() => setActiveView('2d')}>2D structure</button>
-              <button role="tab" aria-selected={activeView === '3d'} className={activeView === '3d' ? 'active' : ''} onClick={() => setActiveView('3d')}>3D conformer</button>
-            </div>
-            {result ? (
-              <>
-                <div className="compound-title">
-                  <div><p className="eyebrow">Resolved compound</p><h2>{result.name}</h2></div>
-                  <span className="compound-id">{result.compound_id}</span>
-                </div>
-                {activeView === '2d' ? (
-                  <div className="structure-2d" dangerouslySetInnerHTML={{ __html: result.image_svg }} />
-                ) : (
-                  <Viewer3D sdf={structure?.conformer_sdf || null} status={structure?.conformer_status || 'not_requested'} />
-                )}
-                {structure?.warnings.map((warning) => <p className="warning" key={warning}>{warning}</p>)}
-              </>
-            ) : (
-              <div className="structure-empty">{loading ? 'Loading molecular structure…' : 'Resolve a compound to begin'}</div>
-            )}
-          </section>
-
-          <aside className="properties-panel card">
-            <div className="section-heading">
-              <div><p className="eyebrow">Calculated</p><h2>Properties</h2></div>
-              {result && <span className="verified">RDKit {result.rdkit_version}</span>}
-            </div>
-            {result ? (
-              <>
-                <div className="property-grid">
-                  <Property label="Molecular weight" value={`${result.properties.molecular_weight} g/mol`} />
-                  <Property label="MolLogP" value={result.properties.mol_logp.toFixed(2)} />
-                  <Property label="TPSA" value={`${result.properties.tpsa} Å²`} />
-                  <Property label="H-bond donors" value={result.properties.hbd} />
-                  <Property label="H-bond acceptors" value={result.properties.hba} />
-                  <Property label="Rotatable bonds" value={result.properties.rotatable_bonds} />
-                  <Property label="Formal charge" value={result.properties.formal_charge} />
-                  <Property label="QED" value={result.properties.qed.toFixed(3)} note="Heuristic" />
-                </div>
-                <div className="formula"><span>Formula</span><strong>{result.properties.molecular_formula}</strong></div>
-                <div className="smiles-block">
-                  <CopyRow label="Canonical SMILES" value={result.canonical_smiles} copy={copy} />
-                  <CopyRow label="Isomeric SMILES" value={result.isomeric_smiles} copy={copy} />
-                  {result.inchikey && <CopyRow label="InChIKey" value={result.inchikey} copy={copy} />}
-                </div>
-              </>
-            ) : <div className="structure-empty">No descriptors available</div>}
-          </aside>
-        </section>
-
-        {structure?.conformer_status === 'generated' && (
-          <div className="conformer-label"><strong>Generated conformer</strong><span>Computational geometry — not an experimental structure</span></div>
-        )}
-
-        <section className="bottom-grid">
-          <div className="card coming"><h3>Prediction results</h3><p>No validated model is registered.</p><span>Planned — no fabricated scores</span></div>
-          <div className="card coming"><h3>Provenance</h3><p>{result ? `RDKit descriptors · ${result.source}` : 'No compound resolved'}</p><span>Research data lineage</span></div>
-        </section>
-        </>
-        )}
+        {registryError && <div className="alert error" role="alert">{registryError}</div>}
+        {page === 'overview' && <Overview backendStatus={backendStatus} model={amesModel} openPage={setPage} />}
+        {page === 'chemical' && <ChemicalLab />}
+        {page === 'ames' && <AmesScreening model={amesModel} />}
+        {page === 'target' && <TargetIc50 backendStatus={backendStatus} />}
+        {page === 'evidence' && <EvidencePage models={models} />}
       </main>
     </div>
   )
-}
-
-function Property({ label, value, note }: { label: string; value: string | number; note?: string }) {
-  return <div className="property"><span>{label}</span><strong>{value}</strong>{note && <small>{note}</small>}</div>
-}
-
-function CopyRow({ label, value, copy }: { label: string; value: string; copy: (value: string) => void }) {
-  return <div className="copy-row"><span>{label}</span><code>{value}</code><button onClick={() => copy(value)} aria-label={`Copy ${label}`}>Copy</button></div>
 }
 
 export default App
