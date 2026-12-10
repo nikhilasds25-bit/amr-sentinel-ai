@@ -107,6 +107,32 @@ def nearest_neighbors(smiles: str, limit: int = 10, task: str = "AMES_MUTAGENICI
     }
 
 
+@lru_cache(maxsize=2)
+def _domain_reference(task: str):
+    """Build a deterministic leave-one-out nearest-neighbour reference distribution."""
+    dataset, rows, fingerprints = _training_data(task)
+    if len(fingerprints) < 2:
+        return dataset, 0.0, 0.0, 0
+
+    # A deterministic subset keeps the one-time reference calculation bounded
+    # on the low-memory public service while retaining a broad training sample.
+    sample_size = min(300, len(fingerprints))
+    stride = max(1, len(fingerprints) // sample_size)
+    sample_indices = list(range(0, len(fingerprints), stride))[:sample_size]
+    reference_scores = []
+    all_fingerprints = list(fingerprints)
+    for index in sample_indices:
+        scores = DataStructs.BulkTanimotoSimilarity(fingerprints[index], all_fingerprints)
+        nearest_other = max((score for other_index, score in enumerate(scores) if other_index != index), default=0.0)
+        reference_scores.append(float(nearest_other))
+    return (
+        dataset,
+        float(np.percentile(reference_scores, 5)),
+        float(np.percentile(reference_scores, 25)),
+        len(reference_scores),
+    )
+
+
 def applicability_domain(smiles: str, task: str = "AMES_MUTAGENICITY_CLASSIFICATION"):
     query = morgan(smiles)
     if query is None:
@@ -122,8 +148,7 @@ def applicability_domain(smiles: str, task: str = "AMES_MUTAGENICITY_CLASSIFICAT
     )
     nearest_index = int(np.argmax(similarities))
     nearest = float(similarities[nearest_index])
-    percentile_5 = float(np.percentile(similarities, 5))
-    percentile_25 = float(np.percentile(similarities, 25))
+    reference_dataset, percentile_5, percentile_25, reference_count = _domain_reference(task)
     if nearest < percentile_5:
         status = "out_of_domain"
     elif nearest < percentile_25:
@@ -137,8 +162,8 @@ def applicability_domain(smiles: str, task: str = "AMES_MUTAGENICITY_CLASSIFICAT
         "nearest_training_smiles": str(rows[nearest_index].get("canonical_smiles") or ""),
         "threshold_5th_percentile": percentile_5,
         "threshold_25th_percentile": percentile_25,
-        "training_median_similarity": float(np.median(similarities)),
         "training_compounds_compared": len(fingerprints),
+        "reference_compounds": reference_count,
         "dataset": dataset,
-        "threshold_basis": "Query-to-training Morgan radius-2 Tanimoto distribution; descriptive applicability screen, not a calibrated prediction interval.",
+        "threshold_basis": "Leave-one-out nearest-neighbour Morgan radius-2 Tanimoto reference distribution from a deterministic training subset. Descriptive applicability screen, not a calibrated prediction interval.",
     }
