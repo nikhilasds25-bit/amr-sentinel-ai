@@ -442,7 +442,6 @@ function AmesScreening({ model }: { model?: RegistryModel }) {
     setNeighbors(null)
     const requests = await Promise.allSettled([
       api<PredictionResult>('/predictions/ames-rf', postJson({ smiles: smiles.trim(), explain: false })),
-      api<DomainResult>('/phase5/applicability-domain', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION' })),
       api<SensitivityResult>('/phase5/ames-atom-sensitivity', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION' })),
       api<SimilarityResult>('/phase5/similarity', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION', limit: 5 })),
     ])
@@ -454,19 +453,22 @@ function AmesScreening({ model }: { model?: RegistryModel }) {
     }
     const diagnosticMessages: string[] = []
     if (requests[1].status === 'fulfilled') {
-      setDomain(requests[1].value)
+      setSensitivity(requests[1].value)
     } else {
-      diagnosticMessages.push('Applicability-domain check: ' + String(requests[1].reason))
+      diagnosticMessages.push('Atom sensitivity: ' + String(requests[1].reason))
     }
     if (requests[2].status === 'fulfilled') {
-      setSensitivity(requests[2].value)
+      setNeighbors(requests[2].value)
+      // Similarity loads and caches the training fingerprints first. Running
+      // the domain reference afterwards avoids duplicate startup work.
+      try {
+        const domainResult = await api<DomainResult>('/phase5/applicability-domain', postJson({ smiles: smiles.trim(), task: 'AMES_MUTAGENICITY_CLASSIFICATION' }))
+        setDomain(domainResult)
+      } catch (caught) {
+        diagnosticMessages.push('Applicability-domain check: ' + String(caught))
+      }
     } else {
-      diagnosticMessages.push('Atom sensitivity: ' + String(requests[2].reason))
-    }
-    if (requests[3].status === 'fulfilled') {
-      setNeighbors(requests[3].value)
-    } else {
-      diagnosticMessages.push('Nearest-neighbour search: ' + String(requests[3].reason))
+      diagnosticMessages.push('Nearest-neighbour search: ' + String(requests[2].reason))
     }
     setAnalysisErrors(diagnosticMessages)
     setLoading(false)
