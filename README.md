@@ -1,151 +1,172 @@
-# AMR Sentinel AI — Project Pack
+# AMR Sentinel AI
+### Evidence-led computational chemistry and Bio-AI research workbench
 
-**Explainable Antimicrobial Intelligence & Computational Drug Discovery Workbench**
+**Live application:** https://frontend-nikhilasds25-1728.vercel.app  
+**API:** https://amr-sentinel-ai.onrender.com  
+**API docs:** https://amr-sentinel-ai.onrender.com/docs
 
-This pack is the implementation specification for a portfolio-grade Bio-AI application. It is written to be usable with GitHub Copilot, Cursor, Claude Code, or another coding agent.
+AMR Sentinel is a portfolio research application that connects molecular structure inspection with two carefully scoped prediction tasks: Ames mutagenicity screening and protein-target IC50 exploration. It is designed to make the input, model, dataset provenance, evaluation evidence and limitations visible rather than presenting predictions as unquestionable answers.
 
-## Start here
+> **Research use only.** This application is not a medical device, diagnostic system, prescribing tool, chemical safety certification or clinical decision-support system.
 
-1. Read `docs/MASTER_BLUEPRINT.md`.
-2. Read `docs/DATASET_CATALOG.csv` and `docs/DATA_ACQUISITION.md` before training anything.
-3. Give `COPILOT_BUILD_INSTRUCTIONS.md` to your coding agent as the project-level build brief.
-4. Build only the Phase 1 MVP in `docs/IMPLEMENTATION_ROADMAP.md` first.
-5. Run the data acquisition scripts in `scripts/` after creating a Python environment.
+---
 
-## What is included
+## What is available in the public application
 
-- Product requirements, architecture, module definitions and user workflows.
-- Dataset catalog with source URLs, suggested use, acquisition path, known caveats and license checks.
-- Data dictionary, model protocol, validation rules, API contract and UI specification.
-- Industry-alignment analysis based on public information from relevant Bio-AI / computational discovery organisations.
-- Starter scripts for TDC benchmark retrieval, PubChem compound lookup and RDKit validation/descriptor generation.
-- Suggested Python dependency files.
+| Workspace | What it does | Evidence shown |
+|---|---|---|
+| **Chemical Lab** | Resolves a compound by name, SMILES, PubChem CID, InChI or InChIKey; validates SMILES; generates 2D and optional 3D structures; calculates RDKit descriptors. | Source provenance, canonical/isomeric SMILES, InChIKey, RDKit version and physicochemical descriptors. |
+| **Ames Screening** | Runs the deployed Phase 4 Random Forest classifier on a supplied SMILES. | Predicted class and model probability, scaffold-test metrics, nearest training compounds, applicability-domain diagnostic and atom-environment perturbation sensitivity. |
+| **Protein-target IC50** | Runs a Random Forest associated with an exact ChEMBL protein target and assay. | Target/assay identifiers, predicted pIC50, cohort sample counts and held-out test metrics. |
+| **Evidence & Limits** | Presents model validation, calibration and research-readiness reports. | Scaffold-test metrics, calibration comparison, external-validation status and target-specific conformal sample requirements. |
 
-## What is not embedded
+The lightweight public deployment intentionally exposes one compact Ames Random Forest model and target-specific Random Forest cohorts. It does not expose unsupported model choices as selectable controls.
 
-The pack does **not** redistribute full ChEMBL, BindingDB, NCBI Pathogen Detection, CARD, PDB, ZINC, or TDC databases. Several are large, refreshed regularly, have per-dataset terms, or are supplied through API / browser exports. Instead, this pack records the authoritative source and includes reproducible acquisition scripts where practical. Download the data directly from the source and retain its citation and licence metadata.
+## Model and evaluation evidence
 
-## Suggested first-run setup (Windows PowerShell)
+### Ames mutagenicity
 
-```powershell
-py -3.11 -m venv .venv
+The public Ames endpoint uses the Phase 4 Random Forest artifact and a Morgan radius-2 fingerprint with 2,048 bits. Its reported metrics come from a scaffold-held-out test partition:
+
+| Metric | Test result |
+|---|---:|
+| ROC-AUC | 0.847 |
+| PR-AUC | 0.855 |
+| F1 | 0.783 |
+| Sensitivity | 0.783 |
+| Specificity | 0.754 |
+
+These are dataset-level benchmark metrics. They are not per-compound confidence intervals, an experimental result, or proof that a compound is safe or mutagenic.
+
+### Protein-target IC50
+
+Protein-target activity is modelled as pIC50 for an exact target/assay cohort curated from ChEMBL. The public application requires the target and assay to be selected together. Cohorts are small and exploratory; reported test metrics vary, and some target-specific R² values are negative. No target-specific conformal interval is currently exposed.
+
+**Protein-target IC50 is not bacterial growth-inhibition IC50 and is not MIC.** The application does not infer antibiotic susceptibility or antimicrobial resistance phenotype.
+
+## Reliability and explainability
+
+- **Nearest neighbours:** Morgan fingerprints are compared with the committed training partition for the selected task. Similarity is descriptive and does not imply shared activity.
+- **Applicability domain:** The nearest query-to-training similarity is compared with a leave-one-out nearest-neighbour reference distribution derived from a deterministic subset of the training partition. This is a descriptive screen, not a calibrated prediction interval.
+- **Atom-environment sensitivity:** The Ames model is rerun after masking fingerprint bits associated with each atom's Morgan environments. The probability change is a model-sensitivity diagnostic. It is **not SHAP**, causal attribution, a biological mechanism or experimental evidence.
+- **Calibration:** Platt and isotonic results are reported from the validation partition; the held-out test partition was not used to fit the calibration mappings. Calibration methods can worsen as well as improve metrics.
+- **External validation:** No independent, compatible, unseen-scaffold external dataset has passed the overlap checks. A later ChEMBL API offset was not treated as independent evidence.
+- **Conformal intervals:** The current target/assay calibration cohorts do not meet finite-sample minimums: at least 9 calibration observations for a 90% interval and 19 for a 95% interval.
+
+## Deliberately out of scope in this release
+
+The following are not presented as working features because validated public endpoints and evidence are not available:
+
+- Antibacterial MIC or bacterial growth-inhibition prediction.
+- AMR phenotype, antibiotic susceptibility or resistance-gene interpretation.
+- ADMET or toxicology beyond the Ames benchmark endpoint.
+- Clinical, prescribing or experimental go/no-go recommendations.
+- Public GCN/GAT, XGBoost or ChemBERTa inference.
+- GNNExplainer or SHAP atom attribution in the lightweight deployment.
+
+These capabilities may be research directions, but are not claims of the current application.
+
+## Architecture
+
+~~~text
+React + TypeScript + Vite
+        |
+        | VITE_API_BASE_URL
+        v
+FastAPI (Render, Docker)
+        |
+        +-- RDKit / PubChem compound resolution
+        +-- Model registry (lightweight profile)
+        +-- Ames Phase 4 Random Forest
+        +-- ChEMBL target/assay Random Forest cohorts
+        +-- Similarity and applicability-domain analysis
+        +-- Validation and research-readiness reports
+~~~
+
+- **Frontend:** React, TypeScript, Vite, 3Dmol.js.
+- **Backend:** FastAPI, RDKit, NumPy, Pandas, scikit-learn and joblib.
+- **Hosting:** Vercel frontend and Render Docker API.
+- **Public profile:** AMR_DEPLOYMENT_PROFILE=lightweight.
+
+## Local development
+
+### Backend (PowerShell)
+
+~~~powershell
+cd D:\Projects\AMR_Sentinel_AI
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements-data.txt
-python scripts/download_tdc_benchmarks.py --out data/raw/tdc
-python scripts/pubchem_compound_lookup.py --query aspirin --out data/raw/pubchem
-```
+pip install -r requirements-api.txt
+$env:AMR_DEPLOYMENT_PROFILE = "full"
+$env:CORS_ORIGINS = "http://localhost:5173"
+python -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
+~~~
 
-For RDKit, if the wheel install fails in your environment, use a Conda environment from the official RDKit installation instructions. The project does not require CUDA for its first release.
+### Frontend (second terminal)
 
-## Non-negotiable scientific rules
-
-- **Do not combine MIC and IC50.** They represent different endpoints and different assay types.
-- **Do not call BindingDB protein-target IC50 an antibacterial IC50.** Keep target-binding affinity as a separate task.
-- **Do not claim AMR gene detection is the same as phenotype prediction.** Report gene evidence separately from phenotypic AST labels.
-- **Do not derive S/I/R labels without organism-, drug-, method- and version-specific breakpoints.** Preserve EUCAST/CLSI version and measurement inequalities.
-- **Do not report unsupported model outputs as actual predictions.** If a model is not trained and validated, the API must return “model unavailable”, not fabricated values.
-- Treat every output as research screening only, not clinical or prescribing advice.
-
-## Project status
-
-Phase 1 Chemical Lab foundation is implemented. It provides RDKit validation and descriptors, PubChem lookup, canonical / isomeric SMILES, 2D SVG structure rendering, optional ETKDG/MMFF 3D conformers, 3Dmol.js display, provenance fields and a responsive React interface. It does not include a trained or validated prediction model.
-
-## Phase 1 local startup
-
-Backend:
-
-```powershell
-py -3.13 -m pip install -r requirements-api.txt pytest httpx
-py -3.13 -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
-```
-
-Frontend:
-
-```powershell
-cd frontend
-npm install
+~~~powershell
+cd D:\Projects\AMR_Sentinel_AI\frontend
+npm ci
+$env:VITE_API_BASE_URL = "http://127.0.0.1:8000"
+$env:VITE_AMR_PROFILE = "lightweight"
 npm run dev
-```
+~~~
 
-Open `http://localhost:5173`. The API health endpoint is `http://127.0.0.1:8000/health`.
+Open http://localhost:5173. The backend health endpoint is http://127.0.0.1:8000/health.
 
-Tests:
+### Production environment variables
 
-```powershell
-py -3.13 -m pytest -q
-cd frontend
-npm run build
-```
+**Render API**
 
-Known limitations: PubChem availability depends on external network access; InChIKey lookup and name/CID resolution require PubChem; 3D rendering requires successful RDKit conformer generation; no model predictions are implemented in this phase.
+| Key | Value |
+|---|---|
+| AMR_DEPLOYMENT_PROFILE | lightweight |
+| CORS_ORIGINS | Exact Vercel production origin(s), comma-separated |
 
-## Phase 4 status
+**Vercel frontend**
 
-Phase 4 has completed reproducible dataset and split audits, RF/XGBoost retraining, CPU GCN/GAT training and model registry integration.
+| Key | Value |
+|---|---|
+| VITE_API_BASE_URL | https://amr-sentinel-ai.onrender.com |
+| VITE_AMR_PROFILE | lightweight |
 
-- 14 backend tests pass.
-- Frontend production build passes.
-- Ames: four models have real test metrics.
-- Protein-target IC50: four exploratory models have real test metrics.
-- Scaffold/compound overlap checks pass.
-- CUDA was unavailable; GNNs trained on CPU.
-- Live SHAP did not pass numerical/additivity validation and is unavailable, not fabricated.
-- GNN graph-native attribution is not yet implemented and is explicitly reported.
+VITE_API_BASE_URL is a browser-visible URL, not a secret. Do not commit .env files or credentials.
 
-See [reports/phase4/PHASE4_COMPLETION_REPORT.md](/D:/Projects/AMR_Sentinel_AI/reports/phase4/PHASE4_COMPLETION_REPORT.md).
+## Useful API routes
 
-## Phase 5 status
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /health | Backend health |
+| GET | /api/v1/predictions/registry | Publicly available model registry |
+| POST | /api/v1/predictions/ames-rf | Phase 4 Ames Random Forest prediction |
+| POST | /api/v1/phase5/similarity | Nearest training compounds |
+| POST | /api/v1/phase5/applicability-domain | Training-similarity domain diagnostic |
+| POST | /api/v1/phase5/ames-atom-sensitivity | Atom-environment fingerprint masking sensitivity |
+| GET | /api/v1/phase6/targets | Available target/assay cohorts |
+| POST | /api/v1/phase6/ic50/{target_id} | Target- and assay-specific RF pIC50 prediction |
+| GET | /api/v1/phase7/external-validation | External-validation audit |
+| GET | /api/v1/phase7/target-conformal | Target-specific conformal readiness |
+| GET | /api/v1/phase7/calibration | Ames calibration report |
 
-Phase 5 added target-cohort auditing, molecular similarity search, applicability-domain assessment,
-validated Ames SHAP endpoints, frozen ChemBERTa embeddings and explicit external-validation status.
+Interactive endpoint documentation is available at /docs on the API host.
 
-- 19 backend tests pass.
-- Frontend production build passes.
-- Frozen ChemBERTa Ames ROC-AUC: 0.829502; PR-AUC: 0.846823.
-- Frozen ChemBERTa pooled protein-target IC50 MAE: 1.030509; RMSE: 1.290914; R²: 0.342998.
-- 37 target cohorts meet the documented minimum-data rule; 270 are insufficient.
-- External validation is blocked by lack of method-compatible, independent, non-overlapping data.
-- GNN graph attribution remains explicitly unavailable until perturbation validation passes.
+## Known deployment constraints
 
-See [reports/phase5/PHASE5_COMPLETION_REPORT.md](/D:/Projects/AMR_Sentinel_AI/reports/phase5/PHASE5_COMPLETION_REPORT.md).
+- Render Free services can spin down after inactivity; the first API request after idle time may be slower.
+- The lightweight service ships only the artifacts needed by the public endpoints. Advanced GNN, XGBoost and transformer inference belongs in a separately provisioned research environment.
+- PubChem lookup requires external network availability.
+- A generated RDKit 3D conformer is a computed geometry, not an experimental structure.
+- All predictions and similarity outputs remain subject to dataset coverage, assay context and applicability-domain limitations.
 
-## Phase 2 training and registry
+## Reproducibility and project structure
 
-Phase 2 adds the Ames and protein-target IC50 prediction pipelines. The application returns HTTP 503 until a validated model artefact is registered.
+- backend/ — FastAPI application and endpoint routers.
+- frontend/ — React application.
+- ml/ — featurisation, training and similarity/reliability utilities.
+- data/splits/ — committed scaffold-split manifests and rows required by the public similarity/domain endpoints.
+- models/ — model registry and versioned model artifacts.
+- reports/ — validation, calibration, cohort and readiness evidence.
+- scripts/ — data acquisition and training utilities.
 
-```powershell
-python scripts/download_tdc_benchmarks.py --datasets AMES --group tox --out data/raw/tdc
-python ml/train_ames.py --input data/raw/tdc/AMES.csv
-
-python ml/curate_chembl_ic50.py --target-chemb-id CHEMBL<TARGET_ID> --out data/processed/chembl_ic50.csv
-python ml/train_ic50.py --input data/processed/chembl_ic50.csv
-```
-
-Training writes immutable split indices, preprocessing metadata, validation reports and model registry JSON under `models/`. Ames reports ROC-AUC, PR-AUC, F1, sensitivity, specificity and confusion matrix. Protein-target IC50 reports MAE, RMSE and R² for exact, positive molar-compatible measurements only.
-
-The IC50 pipeline is explicitly for protein-target IC50 records from ChEMBL. It is not antibacterial growth-inhibition IC50 and does not convert MIC or inequality-censored measurements.
-
-## Phase 6 status
-
-Phase 6 added assay-compatible target-specific IC50 models for 13 cohorts, validation-only Ames calibration, and Phase 6 API/UI surfaces. The historical pooled conformal experiment reported 90% and 95% empirical test coverage of 0.932 and 0.954667, respectively, but it mixes heterogeneous targets/assays and is not exposed as a target-specific interval.
-
-- 13 target/assay cohorts have registered RF/XGB/GCN/GAT artifacts.
-- External validation remains blocked.
-- GNNExplainer perturbation validation remains unavailable due to installed runtime incompatibility.
-- All current target-specific cohorts have insufficient calibration observations for finite 90%/95% intervals.
-
-See reports/phase6/PHASE6_COMPLETION_REPORT.md.
-
-
-
-## Phase 7 scientific validation status (review correction)
-
-- The later-offset ChEMBL candidate page overlaps all 500 records with compounds/scaffolds already represented in the existing cohort; it is not independent external validation. External metrics remain unavailable.
-- Target-specific conformal calibration reuses the exact Phase 6 training split. Finite split-conformal order statistics require at least 9 calibration observations for a finite 90% interval and at least 19 for a finite 95% interval.
-- All 13 currently evaluated target/assay cohorts have fewer than 9 calibration observations; therefore no target-specific 90% or 95% intervals are published. The previously displayed five-observation interval was withdrawn and archived.
-- GNNExplainer remains unavailable because of the documented PyTorch Geometric/NumPy negative-stride incompatibility.
-- See `reports/phase7/TARGET_CONFORMAL_REPORT.md` and `DEPLOYMENT_AUDIT_REPORT.md`.
-
-
-The generic pooled IC50 conformal endpoint now returns unavailable because heterogeneous protein targets and assay contexts do not support a target-specific compound interval.
+The repository keeps training/evaluation reports separate from live inference. A model is exposed publicly only when its artifact is shipped and explicitly enabled in the deployment profile.

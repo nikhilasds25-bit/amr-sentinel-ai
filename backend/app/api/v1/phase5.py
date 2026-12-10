@@ -18,6 +18,7 @@ if str(ROOT / "ml") not in sys.path:
     sys.path.insert(0, str(ROOT / "ml"))
 
 from phase5_similarity_reliability import applicability_domain, nearest_neighbors
+from app.services.model_registry import get_task, resolve_artifact_path
 
 
 router = APIRouter(prefix="/phase5", tags=["phase5"])
@@ -151,9 +152,80 @@ def gnn_explanation(payload: SmilesRequest):
     }
 
 
+
+@router.post("/ames-atom-sensitivity")
+def ames_atom_sensitivity(payload: SmilesRequest):
+    """Return per-atom fingerprint-masking sensitivity, not SHAP or a causal explanation."""
+    mol = Chem.MolFromSmiles(payload.smiles)
+    if mol is None:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_SMILES", "message": "RDKit could not parse the supplied molecular input"})
+
+    model_record = get_task("AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_RF")
+    if model_record is None:
+        return {"status": "unavailable", "reason": "The lightweight Ames Phase 4 Random Forest artifact is not registered."}
+    artifact = resolve_artifact_path(model_record["artifact_path"])
+    if not artifact.is_file():
+        return {"status": "unavailable", "reason": "The registered Ames Random Forest artifact is missing."}
+
+    try:
+        model = joblib.load(artifact)
+        bit_info = {}
+        fingerprint = rdMolDescriptors.GetMorganFingerprintAsBitVect(
+            mol, 2, nBits=2048, bitInfo=bit_info
+        )
+        vector = np.asarray(fingerprint, dtype=np.uint8)
+        baseline_probability = float(model.predict_proba([vector])[0, 1])
+
+        atom_bits = [set() for _ in range(mol.GetNumAtoms())]
+        for bit_index, occurrences in bit_info.items():
+            for center_atom, radius in occurrences:
+                environment_atoms = {int(center_atom)}
+                if radius > 0:
+                    bond_ids = Chem.FindAtomEnvironmentOfRadiusN(mol, int(radius), int(center_atom))
+                    for bond_id in bond_ids:
+                        bond = mol.GetBondWithIdx(int(bond_id))
+                        environment_atoms.add(bond.GetBeginAtomIdx())
+                        environment_atoms.add(bond.GetEndAtomIdx())
+                for atom_index in environment_atoms:
+                    atom_bits[atom_index].add(int(bit_index))
+
+        contributions = []
+        for atom_index, bit_indices in enumerate(atom_bits):
+            if not bit_indices:
+                continue
+            masked = vector.copy()
+            masked[list(bit_indices)] = 0
+            masked_probability = float(model.predict_proba([masked])[0, 1])
+            contributions.append({
+                "atom_index": atom_index,
+                "atom_symbol": mol.GetAtomWithIdx(atom_index).GetSymbol(),
+                "masked_fingerprint_bits": len(bit_indices),
+                "masked_probability": masked_probability,
+                "delta_probability": baseline_probability - masked_probability,
+            })
+
+        contributions.sort(key=lambda item: abs(item["delta_probability"]), reverse=True)
+        return {
+            "status": "available",
+            "method": "Morgan atom-environment bit masking",
+            "model_id": model_record["model_id"],
+            "baseline_probability": baseline_probability,
+            "contributions": contributions[:10],
+            "interpretation": "Positive values mean masking this atom's fingerprint environments lowered the model probability; negative values mean it raised the probability.",
+            "limitation": "This is a model-sensitivity diagnostic, not SHAP, a causal attribution, or evidence of a biological mechanism. Overlapping fingerprint environments can affect multiple atoms.",
+        }
+    except Exception as exc:
+        return {
+            "status": "unavailable",
+            "method": "Morgan atom-environment bit masking",
+            "reason": "The perturbation calculation could not be completed.",
+            "error_type": type(exc).__name__,
+        }
+
+
 @router.post("/similarity")
 def similarity(payload: SmilesRequest):
-    result = nearest_neighbors(payload.smiles, payload.limit)
+    result = nearest_neighbors(payload.smiles, payload.limit, payload.task)
     if result["status"] == "invalid":
         raise HTTPException(status_code=422, detail={"code": "INVALID_SMILES", "message": "RDKit could not parse the supplied molecular input"})
     return result
