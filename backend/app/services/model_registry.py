@@ -74,6 +74,12 @@ def public_registry() -> dict[str, Any]:
         # Copy the row so public responses never mutate the source registry.
         public_model = dict(model)
         public_model.pop("test_sample_ids", None)
+        validation = public_model.get("validation_metrics") or public_model.get("validation")
+        if isinstance(validation, dict):
+            cleaned_validation = dict(validation)
+            cleaned_validation.pop("test_sample_ids", None)
+            public_model["validation"] = cleaned_validation
+        public_model.pop("validation_metrics", None)
         public_model["artifact_available"] = True
         visible_models.append(public_model)
     registry["models"] = visible_models
