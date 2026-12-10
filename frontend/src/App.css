@@ -209,3 +209,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .metric-grid.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page-intro h2 { font-size: 21px; }
 }
+
+
+.neighbor-list { display: grid; gap: 8px; margin-top: 10px; }
+.neighbor-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #edf1f2; padding: 8px 0; }
+.neighbor-row > div { min-width: 0; display: grid; gap: 4px; }
+.neighbor-row strong { color: #243b53; font-size: 10px; }
+.neighbor-row small { color: #7c8b99; font-size: 9px; }
+.neighbor-row code { display: block; max-width: 100%; overflow-wrap: anywhere; color: #738195; font-size: 8px; }
+.neighbor-row > span { flex: 0 0 auto; color: #157a80; font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 800; }
