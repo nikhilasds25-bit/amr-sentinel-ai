@@ -47,6 +47,7 @@ type RegistryModel = {
   status: string
   endpoint: string
   validation?: Record<string, unknown>
+  validation_metrics?: Record<string, unknown>
   dataset?: Record<string, unknown>
   split?: Record<string, unknown>
   disclaimer?: string
@@ -222,7 +223,7 @@ function Overview({ backendStatus, model, openPage }: {
   model?: RegistryModel
   openPage: (page: Page) => void
 }) {
-  const metrics = model?.validation || {}
+  const metrics = model?.validation || model?.validation_metrics || {}
   const roc = typeof metrics.roc_auc === 'number' ? metrics.roc_auc.toFixed(3) : '—'
   const pr = typeof metrics.pr_auc === 'number' ? metrics.pr_auc.toFixed(3) : '—'
 
@@ -733,7 +734,7 @@ function EvidencePage({ models }: { models: RegistryModel[] }) {
   }, [])
 
   const ames = models.find(item => item.task_id === 'AMES_MUTAGENICITY_CLASSIFICATION_PHASE4_RF')
-  const metrics = ames?.validation || {}
+  const metrics = ames?.validation || ames?.validation_metrics || {}
   const cohorts = conformal?.cohorts || []
   const availableIntervals = cohorts.filter(item => item.status === 'available').length
   const calibrationRows = cohorts.reduce((total, item) => total + (Number(item.calibration_count) || 0), 0)
